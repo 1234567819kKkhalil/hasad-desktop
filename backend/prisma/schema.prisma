@@ -1,0 +1,272 @@
+// نظام حصاد - إدارة ملفات أسر الشهداء
+// كل الجداول: UUID (يمكن توليده على الجهاز للعمل بدون نت)، createdAt/updatedAt، وحذف ناعم deletedAt
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWER
+}
+
+enum Classification {
+  NEEDY // محتاج
+  MEDIUM // وسط
+  GOOD // جيد
+  EXCELLENT // ممتاز
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum DocumentKind {
+  DEATH_CERT // شهادة وفاة
+  MARTYR_ID // هوية الشهيد
+  GUARDIAN_ID // هوية الوكيل
+  BIRTH_CERT // شهادة ميلاد طفل
+  WIFE_ID // هوية الزوجة
+  OTHER
+}
+
+enum RecipientType {
+  WIFE
+  CHILD
+  GUARDIAN
+  FAMILY
+}
+
+enum BackupKind {
+  DAILY
+  MONTHLY
+  MANUAL
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  username     String    @unique
+  fullName     String
+  passwordHash String
+  isAdmin      Boolean   @default(false)
+  // { "martyrs": ["view","create",...], ... }
+  permissions  Json      @default("{}")
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@map("users")
+}
+
+model Martyr {
+  id                 String         @id @default(uuid()) @db.Uuid
+  fileNumber         Int            @unique @default(autoincrement())
+  fullName           String
+  nameNorm           String
+  nationalId         String         @unique @db.VarChar(9)
+  birthDate          DateTime?      @db.Date
+  martyrdomDate      DateTime?      @db.Date
+  maritalStatus      MaritalStatus  @default(SINGLE)
+  classification     Classification @default(MEDIUM)
+  address            String?
+  notes              String?
+  // الوكيل
+  guardianName       String?
+  guardianRelation   String?
+  guardianNationalId String?        @db.VarChar(9)
+  guardianPhone      String?
+  guardianAltPhone   String?
+  // طرق الدفع
+  palpayWallet       String?
+  bankName           String?
+  bankAccount        String?
+  jawwalPay          String?
+  createdById        String?        @db.Uuid
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
+
+  wives     Wife[]
+  children  Child[]
+  documents Document[]
+  benefits  Benefit[]
+
+  @@index([nameNorm])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("martyrs")
+}
+
+model Wife {
+  id           String    @id @default(uuid()) @db.Uuid
+  martyrId     String    @db.Uuid
+  fullName     String
+  nameNorm     String
+  nationalId   String?   @db.VarChar(9)
+  birthDate    DateTime? @db.Date
+  phone        String?
+  walletNumber String?
+  isRemarried  Boolean   @default(false)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  martyr   Martyr  @relation(fields: [martyrId], references: [id])
+  children Child[]
+
+  @@index([martyrId])
+  @@index([nameNorm])
+  @@index([nationalId])
+  @@map("wives")
+}
+
+model Child {
+  id         String    @id @default(uuid()) @db.Uuid
+  martyrId   String    @db.Uuid
+  motherId   String?   @db.Uuid
+  fullName   String
+  nameNorm   String
+  nationalId String?   @db.VarChar(9)
+  birthDate  DateTime? @db.Date
+  gender     Gender
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  martyr Martyr @relation(fields: [martyrId], references: [id])
+  mother Wife?  @relation(fields: [motherId], references: [id])
+
+  @@index([martyrId])
+  @@index([nameNorm])
+  @@index([nationalId])
+  @@index([birthDate])
+  @@map("children")
+}
+
+model Document {
+  id           String       @id @default(uuid()) @db.Uuid
+  martyrId     String       @db.Uuid
+  kind         DocumentKind
+  ownerId      String?      @db.Uuid // id الطفل أو الزوجة عند الحاجة
+  fileName     String
+  originalName String
+  mimeType     String
+  size         Int
+  data         Bytes? // محتوى الملف (يُخزّن بقاعدة البيانات عشان يشتغل أونلاين)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  deletedAt    DateTime?
+
+  martyr Martyr @relation(fields: [martyrId], references: [id])
+
+  @@index([martyrId])
+  @@index([ownerId])
+  @@map("documents")
+}
+
+model BenefitType {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  isCash    Boolean   @default(false)
+  isOther   Boolean   @default(false)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  benefits Benefit[]
+
+  @@map("benefit_types")
+}
+
+model Donor {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  phone     String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  benefits Benefit[]
+
+  @@map("donors")
+}
+
+model Benefit {
+  id            String        @id @default(uuid()) @db.Uuid
+  martyrId      String        @db.Uuid
+  recipientType RecipientType @default(FAMILY)
+  recipientId   String?       @db.Uuid
+  recipientName String
+  relation      String
+  benefitTypeId String        @db.Uuid
+  otherTypeText String?
+  amount        Decimal?      @db.Decimal(12, 2)
+  currency      String?       @db.VarChar(3)
+  quantity      Int?
+  donorId       String?       @db.Uuid
+  date          DateTime      @db.Date
+  notes         String?
+  batchId       String?       @db.Uuid
+  createdById   String?       @db.Uuid
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  martyr      Martyr      @relation(fields: [martyrId], references: [id])
+  benefitType BenefitType @relation(fields: [benefitTypeId], references: [id])
+  donor       Donor?      @relation(fields: [donorId], references: [id])
+
+  @@index([martyrId, date])
+  @@index([benefitTypeId])
+  @@index([donorId])
+  @@index([date])
+  @@index([batchId])
+  @@map("benefits")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  userName  String?
+  action    String // CREATE, UPDATE, DELETE, RESTORE, LOGIN, LOGIN_FAILED, EXPORT, BACKUP, RESTORE_BACKUP, CONFLICT
+  entity    String
+  entityId  String?
+  summary   String?
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model BackupRecord {
+  id        String     @id @default(uuid()) @db.Uuid
+  fileName  String
+  size      Int        @default(0)
+  kind      BackupKind
+  success   Boolean    @default(true)
+  error     String?
+  data      Bytes? // النسخة المشفّرة نفسها
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@map("backup_records")
+}

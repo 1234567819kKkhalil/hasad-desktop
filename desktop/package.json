@@ -1,0 +1,59 @@
+{
+    "name":  "hasad-desktop",
+    "productName":  "Hasad",
+    "version":  "1.0.0",
+    "description":  "Ø­ØµØ§Ø¯ - Ù†Ø¸Ø§Ù… Ø¥Ø¯Ø§Ø±Ø© Ù…Ù„ÙØ§Øª Ø£Ø³Ø± Ø§Ù„Ø´Ù‡Ø¯Ø§Ø¡ (ÙŠØ¹Ù…Ù„ Ø¨Ø¯ÙˆÙ† Ø¥Ù†ØªØ±Ù†Øª)",
+    "author":  "Hasad",
+    "private":  true,
+    "type":  "module",
+    "main":  "main.js",
+    "scripts":  {
+                    "prepare-app":  "node scripts/prepare.mjs",
+                    "start":  "electron .",
+                    "dist":  "node scripts/prepare.mjs \u0026\u0026 electron-builder --win nsis"
+                },
+    "build":  {
+                  "appId":  "org.hasad.desktop",
+                  "productName":  "Hasad",
+                  "directories":  {
+                                      "output":  "release"
+                                  },
+                  "files":  [
+                                "main.js",
+                                "preload.cjs",
+                                "app/**/*",
+                                "package.json"
+                            ],
+                  "asar":  false,
+                  "win":  {
+                              "target":  "nsis",
+                              "icon":  "build/icon.png"
+                          },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "perMachine":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "createDesktopShortcut":  true,
+                               "shortcutName":  "Ø­ØµØ§Ø¯",
+                               "artifactName":  "Hasad-Setup-${version}.exe"
+                           }
+              },
+    "dependencies":  {
+                         "@prisma/adapter-pg":  "^7.10.1",
+                         "@prisma/client":  "^7.10.1",
+                         "embedded-postgres":  "^18.7.0-beta.19",
+                         "exceljs":  "^4.4.0",
+                         "pg":  "^8.23.1",
+                         "puppeteer-core":  "^25.18.1"
+                     },
+    "devDependencies":  {
+                            "electron":  "^45.4.1",
+                            "electron-builder":  "^26.18.0",
+                            "esbuild":  "^0.28.2"
+                        },
+    "allowScripts":  {
+                         "electron@45.4.1":  true,
+                         "@embedded-postgres/windows-x64@18.7.0-beta.19":  true,
+                         "electron-winstaller@5.4.0":  true
+                     }
+}
