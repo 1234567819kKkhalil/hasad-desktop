@@ -19,6 +19,10 @@ import { ListQueryDto } from '../../common/dto/list-query.dto.js';
 
 export const MARITAL = ['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWER'] as const;
 export const CLASSIFICATION = ['NEEDY', 'MEDIUM', 'GOOD', 'EXCELLENT'] as const;
+export const PERSON_STATUS = ['MARTYR', 'PRISONER', 'MISSING'] as const;
+export const INCOME_SOURCE = ['UNEMPLOYED', 'FULL_TIME', 'GOVERNMENT', 'PRIVATE', 'OTHER'] as const;
+export const HOUSING_TYPE = ['CONCRETE', 'ZINC', 'TENT'] as const;
+export const HOUSING_OWNERSHIP = ['OWNED', 'RENTED', 'CAMP'] as const;
 const ID9 = /^\d{9}$/;
 const PHONE = /^[0-9+\- ]{6,20}$/;
 
@@ -56,6 +60,14 @@ export class SaveMartyrDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) address?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) notes?: string;
 
+  // الحالة والعمل والسكن
+  @ApiPropertyOptional({ enum: PERSON_STATUS }) @IsOptional() @IsEnum(PERSON_STATUS) personStatus?: (typeof PERSON_STATUS)[number];
+  @ApiPropertyOptional({ enum: INCOME_SOURCE }) @IsOptional() @IsEnum(INCOME_SOURCE) incomeSource?: (typeof INCOME_SOURCE)[number] | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(150) employer?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) rank?: string | null;
+  @ApiPropertyOptional({ enum: HOUSING_TYPE }) @IsOptional() @IsEnum(HOUSING_TYPE) housingType?: (typeof HOUSING_TYPE)[number] | null;
+  @ApiPropertyOptional({ enum: HOUSING_OWNERSHIP }) @IsOptional() @IsEnum(HOUSING_OWNERSHIP) housingOwnership?: (typeof HOUSING_OWNERSHIP)[number] | null;
+
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) guardianName?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) guardianRelation?: string;
   @ApiPropertyOptional() @IsOptional() @Matches(ID9, { message: 'guardianNationalId must be 9 digits' }) guardianNationalId?: string;
@@ -91,10 +103,11 @@ export class MartyrListQuery extends ListQueryDto {
   @ApiPropertyOptional({ enum: ['asc', 'desc'] }) @IsOptional() @IsIn(['asc', 'desc']) order?: 'asc' | 'desc';
 }
 
-export const DOC_KINDS = ['DEATH_CERT', 'MARTYR_ID', 'GUARDIAN_ID', 'BIRTH_CERT', 'WIFE_ID', 'OTHER'] as const;
+export const DOC_KINDS = ['DEATH_CERT', 'MARTYR_ID', 'GUARDIAN_ID', 'BIRTH_CERT', 'WIFE_ID', 'PHOTO', 'BIOGRAPHY', 'OTHER'] as const;
 
 export class UploadDocumentDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() id?: string;
   @ApiProperty({ enum: DOC_KINDS }) @IsEnum(DOC_KINDS) kind: (typeof DOC_KINDS)[number];
   @ApiPropertyOptional() @IsOptional() @IsUUID() ownerId?: string;
+  @ApiPropertyOptional({ description: 'عنوان الورقة (للأوراق الأخرى)' }) @IsOptional() @IsString() @MaxLength(150) title?: string;
 }

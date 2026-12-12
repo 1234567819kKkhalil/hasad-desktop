@@ -44,9 +44,13 @@ const en: Dict = {
     relation: { WIFE: 'Wife', SON: 'Son', DAUGHTER: 'Daughter', GUARDIAN: 'Guardian', FAMILY: 'Family' },
     doc: {
       DEATH_CERT: 'Death certificate', MARTYR_ID: 'Martyr ID', GUARDIAN_ID: 'Guardian ID',
-      BIRTH_CERT: 'Birth certificate', WIFE_ID: 'Wife ID', OTHER: 'Other document',
+      BIRTH_CERT: 'Birth certificate', WIFE_ID: 'Wife ID', PHOTO: 'Martyr photo', BIOGRAPHY: 'Biography', OTHER: 'Other document',
     },
     backupKind: { DAILY: 'Daily', MONTHLY: 'Monthly', MANUAL: 'Manual' },
+    personStatus: { MARTYR: 'Martyr', PRISONER: 'Prisoner', MISSING: 'Missing' },
+    income: { UNEMPLOYED: 'Unemployed', FULL_TIME: 'Full-time (mufarragh)', GOVERNMENT: 'Government', PRIVATE: 'Private', OTHER: 'Other' },
+    housingType: { CONCRETE: 'Concrete', ZINC: 'Zinc', TENT: 'Tent' },
+    housingOwnership: { OWNED: 'Owned', RENTED: 'Rented', CAMP: 'Camp' },
     action: {
       CREATE: 'Create', UPDATE: 'Update', DELETE: 'Delete', RESTORE: 'Restore', LOGIN: 'Sign in', LOGIN_FAILED: 'Failed sign-in',
       EXPORT: 'Export', BACKUP: 'Backup', RESTORE_BACKUP: 'Backup restore', CONFLICT: 'Sync conflict',
@@ -71,11 +75,15 @@ const en: Dict = {
     notMarriedHint: 'The martyr is not married; you can skip this step', docsHint: 'Upload clear photos or PDF files. You can complete them later from the family file.',
     reviewHint: 'Review the data before saving', created: 'Martyr file created', familyFile: 'Family file', timeline: 'Timeline',
     benefitsHistory: 'Benefits history', lastBenefit: 'Last benefit', missingDocs: 'Missing documents', complete: 'Complete',
+    personStatus: 'Status', incomeSource: 'Income source', employer: 'Employer', rank: 'Rank', housing: 'Housing',
+    housingType: 'Housing type', housingOwnership: 'Housing ownership', workHousing: 'Work & housing', photo: 'Martyr photo', changePhoto: 'Change photo',
+    addPhoto: 'Add photo', biographyHint: 'PDF or Word file',
     deleteConfirm: 'Delete this martyr file? It will be archived with all its data.', personal: 'Personal details', saveFirst: 'The file is saved first, then documents are uploaded',
   },
   documents: {
     title: 'Documents', upload: 'Upload', replace: 'Replace', missing: 'Missing', uploaded: 'Uploaded',
     queued: 'Waiting to upload', preview: 'Preview', perChild: 'Children birth certificates',
+    otherDocs: 'Other documents', addOther: 'Add document', docTitle: 'Document title (e.g. medical report)', chooseFile: 'Choose file',
   },
   orphans: {
     title: 'Orphans', subtitle: 'All martyrs’ children, grouped by family', total: 'Total orphans', families: 'Families with orphans',

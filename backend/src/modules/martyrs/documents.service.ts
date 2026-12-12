@@ -19,9 +19,18 @@ if (!process.env.VERCEL) {
   }
 }
 
-export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
+const WORD_MIME = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf', ...WORD_MIME];
+/** أنواع مسموحة لكل ورقة: الصورة صور بس، والسيرة PDF أو Word */
+const KIND_MIME: Record<string, string[]> = {
+  PHOTO: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
+  BIOGRAPHY: ['application/pdf', ...WORD_MIME],
+};
 
-const EXT: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'application/pdf': '.pdf' };
+const EXT: Record<string, string> = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'application/pdf': '.pdf',
+  'application/msword': '.doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+};
 
 @Injectable()
 export class DocumentsService {
@@ -42,6 +51,7 @@ export class DocumentsService {
       if (existing) return existing;
     }
     if (!ALLOWED_MIME.includes(file.mimetype)) throw new BadRequestException('errors.invalidFile');
+    if (KIND_MIME[dto.kind] && !KIND_MIME[dto.kind].includes(file.mimetype)) throw new BadRequestException('errors.invalidFile');
     if (!(await this.martyrs.exists(martyrId))) throw new NotFoundException('errors.notFound');
     // الوثائق الفردية (شهادة وفاة، هوية...) نسخة وحدة: الجديد بيحل محل القديم
     if (dto.kind !== 'OTHER') {
@@ -53,6 +63,7 @@ export class DocumentsService {
       martyrId,
       kind: dto.kind,
       ownerId: dto.ownerId ?? null,
+      title: dto.title?.trim() || null,
       fileName: `${randomUUID()}${EXT[file.mimetype] ?? ''}`,
       originalName: Buffer.from(file.originalname, 'latin1').toString('utf8'),
       mimeType: file.mimetype,

@@ -24,7 +24,11 @@ export interface Paged<T> {
 export type Classification = 'NEEDY' | 'MEDIUM' | 'GOOD' | 'EXCELLENT'
 export type MaritalStatus = 'SINGLE' | 'MARRIED' | 'DIVORCED' | 'WIDOWER'
 export type Gender = 'MALE' | 'FEMALE'
-export type DocKind = 'DEATH_CERT' | 'MARTYR_ID' | 'GUARDIAN_ID' | 'BIRTH_CERT' | 'WIFE_ID' | 'OTHER'
+export type DocKind = 'DEATH_CERT' | 'MARTYR_ID' | 'GUARDIAN_ID' | 'BIRTH_CERT' | 'WIFE_ID' | 'PHOTO' | 'BIOGRAPHY' | 'OTHER'
+export type PersonStatus = 'MARTYR' | 'PRISONER' | 'MISSING'
+export type IncomeSource = 'UNEMPLOYED' | 'FULL_TIME' | 'GOVERNMENT' | 'PRIVATE' | 'OTHER'
+export type HousingType = 'CONCRETE' | 'ZINC' | 'TENT'
+export type HousingOwnership = 'OWNED' | 'RENTED' | 'CAMP'
 
 export interface Wife {
   id: string
@@ -56,6 +60,7 @@ export interface DocumentRow {
   martyrId: string
   kind: DocKind
   ownerId: string | null
+  title?: string | null
   fileName: string
   originalName: string
   mimeType: string
@@ -75,6 +80,12 @@ export interface Martyr {
   classification: Classification
   address: string | null
   notes: string | null
+  personStatus: PersonStatus
+  incomeSource: IncomeSource | null
+  employer: string | null
+  rank: string | null
+  housingType: HousingType | null
+  housingOwnership: HousingOwnership | null
   guardianName: string | null
   guardianRelation: string | null
   guardianNationalId: string | null

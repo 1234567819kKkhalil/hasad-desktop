@@ -30,7 +30,31 @@ const L = {
     GUARDIAN_ID: { ar: 'هوية الوكيل', en: 'Guardian ID' },
     BIRTH_CERT: { ar: 'شهادة ميلاد', en: 'Birth certificate' },
     WIFE_ID: { ar: 'هوية الزوجة', en: 'Wife ID' },
+    PHOTO: { ar: 'صورة الشهيد', en: 'Martyr photo' },
+    BIOGRAPHY: { ar: 'سيرة الشهيد', en: 'Biography' },
     OTHER: { ar: 'مستند آخر', en: 'Other document' },
+  },
+  personStatus: {
+    MARTYR: { ar: 'شهيد', en: 'Martyr' },
+    PRISONER: { ar: 'أسير', en: 'Prisoner' },
+    MISSING: { ar: 'مفقود', en: 'Missing' },
+  },
+  income: {
+    UNEMPLOYED: { ar: 'عاطل', en: 'Unemployed' },
+    FULL_TIME: { ar: 'مفرّغ', en: 'Full-time (mufarragh)' },
+    GOVERNMENT: { ar: 'حكومي', en: 'Government' },
+    PRIVATE: { ar: 'خاص', en: 'Private' },
+    OTHER: { ar: 'أخرى', en: 'Other' },
+  },
+  housingType: {
+    CONCRETE: { ar: 'باطون', en: 'Concrete' },
+    ZINC: { ar: 'زينكو', en: 'Zinc' },
+    TENT: { ar: 'خيمة', en: 'Tent' },
+  },
+  housingOwnership: {
+    OWNED: { ar: 'ملك', en: 'Owned' },
+    RENTED: { ar: 'إيجار', en: 'Rented' },
+    CAMP: { ar: 'مخيم', en: 'Camp' },
   },
   yesNo: {
     true: { ar: 'نعم', en: 'Yes' },

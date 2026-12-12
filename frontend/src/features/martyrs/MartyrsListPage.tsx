@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Col, DatePicker, Input, Row, Select, Space, Table, Tooltip, Typography } from 'antd'
+import { Button, Card, Col, DatePicker, Input, Row, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { EditOutlined, EyeOutlined, FilePdfOutlined, PlusOutlined, ClearOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -114,6 +114,10 @@ export default function MartyrsListPage() {
             },
             { title: t('martyrs.martyrdomDate'), dataIndex: 'martyrdomDate', sorter: true, width: 130, render: fmtDate },
             { title: t('martyrs.maritalStatus'), dataIndex: 'maritalStatus', width: 110, render: (v) => t(`enums.marital.${v}`) },
+            {
+              title: t('martyrs.personStatus'), dataIndex: 'personStatus', width: 90,
+              render: (v: string) => <Tag color={v === 'PRISONER' ? 'orange' : v === 'MISSING' ? 'purple' : 'red'}>{t(`enums.personStatus.${v ?? 'MARTYR'}`)}</Tag>,
+            },
             { title: t('martyrs.classification'), dataIndex: 'classification', width: 110, render: (v) => <ClassificationTag value={v} /> },
             { title: t('martyrs.wives'), width: 80, align: 'center', render: (_, r) => r._count?.wives ?? 0 },
             { title: t('martyrs.orphans'), width: 90, align: 'center', render: (_, r) => <span className="h-num" style={{ fontWeight: 700 }}>{r._count?.children ?? 0}</span> },

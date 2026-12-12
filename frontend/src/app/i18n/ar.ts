@@ -42,9 +42,13 @@ const ar = {
     relation: { WIFE: 'زوجة', SON: 'ابن', DAUGHTER: 'ابنة', GUARDIAN: 'وكيل', FAMILY: 'الأسرة' },
     doc: {
       DEATH_CERT: 'شهادة الوفاة', MARTYR_ID: 'هوية الشهيد', GUARDIAN_ID: 'هوية الوكيل',
-      BIRTH_CERT: 'شهادة ميلاد', WIFE_ID: 'هوية الزوجة', OTHER: 'مستند آخر',
+      BIRTH_CERT: 'شهادة ميلاد', WIFE_ID: 'هوية الزوجة', PHOTO: 'صورة الشهيد', BIOGRAPHY: 'سيرة الشهيد', OTHER: 'مستند آخر',
     },
     backupKind: { DAILY: 'يومي', MONTHLY: 'شهري', MANUAL: 'يدوي' },
+    personStatus: { MARTYR: 'شهيد', PRISONER: 'أسير', MISSING: 'مفقود' },
+    income: { UNEMPLOYED: 'عاطل', FULL_TIME: 'مفرّغ', GOVERNMENT: 'حكومي', PRIVATE: 'خاص', OTHER: 'أخرى' },
+    housingType: { CONCRETE: 'باطون', ZINC: 'زينكو', TENT: 'خيمة' },
+    housingOwnership: { OWNED: 'ملك', RENTED: 'إيجار', CAMP: 'مخيم' },
     action: {
       CREATE: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف', RESTORE: 'استرجاع', LOGIN: 'تسجيل دخول', LOGIN_FAILED: 'دخول فاشل',
       EXPORT: 'تصدير', BACKUP: 'نسخ احتياطي', RESTORE_BACKUP: 'استرجاع نسخة', CONFLICT: 'تعارض مزامنة',
@@ -69,11 +73,15 @@ const ar = {
     notMarriedHint: 'الشهيد غير متزوج، يمكنك تخطي هذه الخطوة', docsHint: 'ارفع صور واضحة أو ملفات PDF. يمكنك إكمالها لاحقاً من ملف الأسرة.',
     reviewHint: 'راجع البيانات قبل الحفظ', created: 'تم إنشاء ملف الشهيد', familyFile: 'ملف الأسرة', timeline: 'السجل الزمني',
     benefitsHistory: 'سجل الاستفادات', lastBenefit: 'آخر استفادة', missingDocs: 'أوراق ناقصة', complete: 'مكتملة',
+    personStatus: 'الحالة', incomeSource: 'مصدر الدخل', employer: 'الجهة التي يعمل لديها', rank: 'الرتبة', housing: 'السكن',
+    housingType: 'نوع السكن', housingOwnership: 'ملكية السكن', workHousing: 'العمل والسكن', photo: 'صورة الشهيد', changePhoto: 'تغيير الصورة',
+    addPhoto: 'إضافة صورة', biographyHint: 'ملف PDF أو Word',
     deleteConfirm: 'حذف ملف الشهيد؟ سيُنقل للأرشيف مع كل بياناته.', personal: 'البيانات الشخصية', saveFirst: 'سيتم حفظ الملف أولاً ثم رفع الأوراق',
   },
   documents: {
     title: 'الأوراق الثبوتية', upload: 'رفع ملف', replace: 'استبدال', missing: 'غير مرفوعة', uploaded: 'مرفوعة',
     queued: 'بانتظار الرفع', preview: 'معاينة', perChild: 'شهادات ميلاد الأبناء',
+    otherDocs: 'أوراق أخرى', addOther: 'إضافة ورقة', docTitle: 'عنوان الورقة (مثلاً: تقرير طبي)', chooseFile: 'اختر الملف',
   },
   orphans: {
     title: 'الأيتام', subtitle: 'كل أبناء الشهداء، مجمّعين حسب الأسرة', total: 'إجمالي الأيتام', families: 'أسر لديها أيتام',

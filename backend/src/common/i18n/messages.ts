@@ -11,7 +11,10 @@ export const MESSAGES: Dict = {
   'errors.duplicateUsername': { ar: 'اسم المستخدم مستخدم مسبقاً', en: 'Username already taken' },
   'errors.duplicateName': { ar: 'الاسم موجود مسبقاً', en: 'Name already exists' },
   'errors.invalidRecipient': { ar: 'المستلم ليس من أفراد هذه الأسرة', en: 'Recipient is not a member of this family' },
-  'errors.invalidFile': { ar: 'نوع الملف غير مسموح (صور أو PDF فقط)', en: 'File type not allowed (images or PDF only)' },
+  'errors.invalidFile': {
+    ar: 'نوع الملف غير مسموح (الصورة: صور فقط، السيرة: PDF أو Word، باقي الأوراق: صور أو PDF أو Word)',
+    en: 'File type not allowed (photo: images only, biography: PDF or Word, other documents: images, PDF or Word)',
+  },
   'errors.cannotDeleteSelf': { ar: 'لا يمكنك حذف حسابك', en: 'You cannot delete your own account' },
   'errors.lastAdmin': { ar: 'لا يمكن إزالة آخر مدير للنظام', en: 'Cannot remove the last administrator' },
   'errors.backupInvalid': { ar: 'ملف النسخة الاحتياطية غير صالح', en: 'Invalid backup file' },

@@ -35,7 +35,35 @@ enum DocumentKind {
   GUARDIAN_ID // هوية الوكيل
   BIRTH_CERT // شهادة ميلاد طفل
   WIFE_ID // هوية الزوجة
-  OTHER
+  PHOTO // صورة الشهيد
+  BIOGRAPHY // سيرة الشهيد (PDF أو Word)
+  OTHER // أوراق أخرى (بعنوان)
+}
+
+enum PersonStatus {
+  MARTYR // شهيد
+  PRISONER // أسير
+  MISSING // مفقود
+}
+
+enum IncomeSource {
+  UNEMPLOYED // عاطل
+  FULL_TIME // مفرّغ
+  GOVERNMENT // حكومي
+  PRIVATE // خاص
+  OTHER // أخرى
+}
+
+enum HousingType {
+  CONCRETE // باطون
+  ZINC // زينكو
+  TENT // خيمة
+}
+
+enum HousingOwnership {
+  OWNED // ملك
+  RENTED // إيجار
+  CAMP // مخيم
 }
 
 enum RecipientType {
@@ -80,6 +108,13 @@ model Martyr {
   classification     Classification @default(MEDIUM)
   address            String?
   notes              String?
+  // الحالة والعمل والسكن
+  personStatus       PersonStatus      @default(MARTYR)
+  incomeSource       IncomeSource?
+  employer           String?
+  rank               String?
+  housingType        HousingType?
+  housingOwnership   HousingOwnership?
   // الوكيل
   guardianName       String?
   guardianRelation   String?
@@ -160,6 +195,7 @@ model Document {
   martyrId     String       @db.Uuid
   kind         DocumentKind
   ownerId      String?      @db.Uuid // id الطفل أو الزوجة عند الحاجة
+  title        String? // عنوان الورقة (للأوراق الأخرى)
   fileName     String
   originalName String
   mimeType     String

@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useMartyrFile } from './api'
 import { DocumentsPanel, buildSlots } from './DocumentsPanel'
+import { PhotoPicker } from './PhotoPicker'
 import { ClassificationTag, DeleteButton } from '../../core/components/ui'
 import { useAuth } from '../../core/auth/AuthContext'
 import { api, download, openFile, write } from '../../core/api/client'
@@ -90,12 +91,24 @@ export default function FamilyFilePage() {
         <div className="pattern" style={{ position: 'absolute', inset: 0, opacity: 0.07, backgroundImage: 'radial-gradient(circle at 1px 1px,#fff 1px,transparent 0)', backgroundSize: '22px 22px' }} />
         <Row gutter={[24, 16]} align="middle" style={{ position: 'relative' }}>
           <Col flex="none">
+            <PhotoPicker
+              martyrId={f.id}
+              existing={f.documents.find((d) => d.kind === 'PHOTO')}
+              onChanged={refresh}
+              size={96}
+              readOnly={!can('martyrs', 'update')}
+            />
+          </Col>
+          <Col flex="none">
             <Progress type="circle" percent={pct} size={92} strokeColor={{ '0%': '#e2c48d', '100%': '#b8935a' }} trailColor="rgba(255,255,255,.15)"
               format={(p) => <span style={{ color: '#fff', fontWeight: 800 }}>{p}%<div style={{ fontSize: 10, fontWeight: 400, opacity: 0.8 }}>{t('martyrs.completeness')}</div></span>} />
           </Col>
           <Col flex="auto">
             <Space size={8} wrap>
               <Tag color="gold" style={{ fontWeight: 700 }}>#{f.fileNumber}</Tag>
+              <Tag color={f.personStatus === 'PRISONER' ? 'orange' : f.personStatus === 'MISSING' ? 'purple' : 'red'} style={{ fontWeight: 700 }}>
+                {t(`enums.personStatus.${f.personStatus ?? 'MARTYR'}`)}
+              </Tag>
               <ClassificationTag value={f.classification} />
               <Tag>{t(`enums.marital.${f.maritalStatus}`)}</Tag>
             </Space>
@@ -151,6 +164,12 @@ export default function FamilyFilePage() {
                       [t('martyrs.maritalStatus'), t(`enums.marital.${f.maritalStatus}`)],
                       [t('martyrs.classification'), <ClassificationTag value={f.classification} />],
                       [t('martyrs.address'), f.address],
+                      [t('martyrs.personStatus'), t(`enums.personStatus.${f.personStatus ?? 'MARTYR'}`)],
+                      [t('martyrs.incomeSource'), f.incomeSource && t(`enums.income.${f.incomeSource}`)],
+                      [t('martyrs.employer'), f.employer],
+                      [t('martyrs.rank'), f.rank],
+                      [t('martyrs.housingType'), f.housingType && t(`enums.housingType.${f.housingType}`)],
+                      [t('martyrs.housingOwnership'), f.housingOwnership && t(`enums.housingOwnership.${f.housingOwnership}`)],
                       [t('common.createdAt'), fmtDateTime(f.createdAt)],
                     ]} />
                     {f.notes && <Typography.Paragraph style={{ marginTop: 16 }} type="secondary">{f.notes}</Typography.Paragraph>}
@@ -234,7 +253,7 @@ export default function FamilyFilePage() {
             label: <span><FileProtectOutlined /> {t('documents.title')} ({pct}%)</span>,
             children: (
               <Card className="h-card" variant="borderless">
-                <DocumentsPanel martyrId={f.id} documents={f.documents} slots={slots} canEdit={can('martyrs', 'update')} onChanged={refresh} />
+                <DocumentsPanel martyrId={f.id} documents={f.documents} slots={slots} canEdit={can('martyrs', 'update')} onChanged={refresh} showOther />
               </Card>
             ),
           },

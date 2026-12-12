@@ -36,6 +36,7 @@ const MARTYR_FIELDS = [
   'fullName', 'nationalId', 'maritalStatus', 'classification', 'address', 'notes',
   'guardianName', 'guardianRelation', 'guardianNationalId', 'guardianPhone', 'guardianAltPhone',
   'palpayWallet', 'bankName', 'bankAccount', 'jawwalPay',
+  'personStatus', 'incomeSource', 'employer', 'rank', 'housingType', 'housingOwnership',
 ] as const;
 
 @Injectable()
@@ -340,6 +341,11 @@ export class MartyrsService {
         ${field(t('الحالة الاجتماعية', 'Marital status'), label('marital', f.maritalStatus, lang))}
         ${field(t('التصنيف', 'Classification'), label('classification', f.classification, lang))}
         ${field(t('العنوان', 'Address'), f.address)}
+        ${field(t('الحالة', 'Status'), label('personStatus', (f as { personStatus?: string }).personStatus, lang))}
+        ${field(t('مصدر الدخل', 'Income source'), label('income', (f as { incomeSource?: string }).incomeSource, lang))}
+        ${field(t('جهة العمل', 'Employer'), (f as { employer?: string }).employer)}
+        ${field(t('الرتبة', 'Rank'), (f as { rank?: string }).rank)}
+        ${field(t('السكن', 'Housing'), [label('housingType', (f as { housingType?: string }).housingType, lang), label('housingOwnership', (f as { housingOwnership?: string }).housingOwnership, lang)].filter(Boolean).join(' · '))}
       </div>
 
       <h2>${t('الوكيل وطرق الدفع', 'Guardian & payment')}</h2>

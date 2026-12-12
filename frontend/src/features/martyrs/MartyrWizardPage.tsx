@@ -10,12 +10,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { Dayjs } from 'dayjs'
 import { checkNationalId, useMartyrFile } from './api'
-import { DocumentsPanel, buildSlots } from './DocumentsPanel'
+import { DocumentsPanel, buildSlots, slotKey } from './DocumentsPanel'
 import { PageHeader, ClassificationTag } from '../../core/components/ui'
 import { isQueued, uploadFile, write } from '../../core/api/client'
 import { useSaveFeedback } from '../../core/hooks/useSaveFeedback'
 import { ageOf, fmtDate, toDayjs, toIsoDate } from '../../core/utils/format'
-import type { Classification, MaritalStatus, MartyrFile } from '../../core/types'
+import type { Classification, HousingOwnership, HousingType, IncomeSource, MaritalStatus, MartyrFile, PersonStatus } from '../../core/types'
+import type { PendingOther } from './DocumentsPanel'
+import { PhotoPicker } from './PhotoPicker'
 
 interface WifeForm { id: string; fullName: string; nationalId?: string; birthDate?: Dayjs | null; phone?: string; walletNumber?: string; isRemarried?: boolean }
 interface ChildForm { id: string; fullName: string; nationalId?: string; birthDate?: Dayjs | null; gender: 'MALE' | 'FEMALE'; motherId?: string }
@@ -29,6 +31,12 @@ interface FormValues {
   classification: Classification
   address?: string
   notes?: string
+  personStatus: PersonStatus
+  incomeSource?: IncomeSource | null
+  employer?: string
+  rank?: string
+  housingType?: HousingType | null
+  housingOwnership?: HousingOwnership | null
   wives: WifeForm[]
   children: ChildForm[]
   guardianName?: string
@@ -43,7 +51,7 @@ interface FormValues {
 }
 
 const STEP_FIELDS: (string | (string | number)[])[][] = [
-  ['fullName', 'nationalId', 'birthDate', 'martyrdomDate', 'maritalStatus', 'classification', 'address'],
+  ['fullName', 'nationalId', 'birthDate', 'martyrdomDate', 'maritalStatus', 'classification', 'address', 'personStatus', 'incomeSource', 'employer', 'rank', 'housingType', 'housingOwnership'],
   ['wives'],
   ['children'],
   ['guardianName', 'guardianRelation', 'guardianNationalId', 'guardianPhone', 'guardianAltPhone', 'palpayWallet', 'jawwalPay', 'bankName', 'bankAccount'],
@@ -62,6 +70,12 @@ function fromFile(f: MartyrFile): FormValues {
     classification: f.classification,
     address: f.address ?? undefined,
     notes: f.notes ?? undefined,
+    personStatus: f.personStatus ?? 'MARTYR',
+    incomeSource: f.incomeSource ?? undefined,
+    employer: f.employer ?? undefined,
+    rank: f.rank ?? undefined,
+    housingType: f.housingType ?? undefined,
+    housingOwnership: f.housingOwnership ?? undefined,
     wives: f.wives.map((w) => ({ id: w.id, fullName: w.fullName, nationalId: w.nationalId ?? undefined, birthDate: toDayjs(w.birthDate), phone: w.phone ?? undefined, walletNumber: w.walletNumber ?? undefined, isRemarried: w.isRemarried })),
     children: f.children.map((c) => ({ id: c.id, fullName: c.fullName, nationalId: c.nationalId ?? undefined, birthDate: toDayjs(c.birthDate), gender: c.gender, motherId: c.motherId ?? undefined })),
     guardianName: f.guardianName ?? undefined,
@@ -88,6 +102,13 @@ function toPayload(v: FormValues, clientUpdatedAt?: string) {
     classification: v.classification,
     address: s(v.address),
     notes: s(v.notes),
+    personStatus: v.personStatus ?? 'MARTYR',
+    // null = مسح القيمة عند التعديل
+    incomeSource: v.incomeSource ?? null,
+    employer: s(v.employer) ?? null,
+    rank: s(v.rank) ?? null,
+    housingType: v.housingType ?? null,
+    housingOwnership: v.housingOwnership ?? null,
     guardianName: s(v.guardianName),
     guardianRelation: s(v.guardianRelation),
     guardianNationalId: s(v.guardianNationalId),
@@ -126,7 +147,16 @@ export default function MartyrWizardPage() {
   const wives = (Form.useWatch('wives', form) ?? []) as WifeForm[]
   const children = (Form.useWatch('children', form) ?? []) as ChildForm[]
   const guardianName = Form.useWatch('guardianName', form)
+  const personStatus = (Form.useWatch('personStatus', form) ?? 'MARTYR') as PersonStatus
   const isSingle = marital === 'SINGLE'
+  const [pendingOther, setPendingOther] = useState<PendingOther[]>([])
+  const pickPending = (key: string, f: File | null) =>
+    setPending((p) => {
+      const n = { ...p }
+      if (f) n[key] = f
+      else delete n[key]
+      return n
+    })
 
   const slots = useMemo(
     () => buildSlots(t, {
@@ -202,6 +232,9 @@ export default function MartyrWizardPage() {
         const [kind, ownerId] = key.split(':')
         await uploadFile(`/martyrs/${martyrId}/documents`, f, { kind, id: crypto.randomUUID(), ...(ownerId ? { ownerId } : {}) }, `${t('documents.upload')}: ${t(`enums.doc.${kind}`)}`)
       }
+      for (const o of pendingOther) {
+        await uploadFile(`/martyrs/${martyrId}/documents`, o.file, { kind: 'OTHER', id: o.id, title: o.title }, `${t('documents.upload')}: ${o.title}`)
+      }
       fb.done(res, editing ? 'common.saved' : 'martyrs.created')
       await qc.invalidateQueries({ queryKey: ['martyrs'] })
       await qc.invalidateQueries({ queryKey: ['martyr', martyrId] })
@@ -235,7 +268,7 @@ export default function MartyrWizardPage() {
         form={form}
         layout="vertical"
         requiredMark="optional"
-        initialValues={{ id: newId, maritalStatus: 'MARRIED', classification: 'MEDIUM', wives: [], children: [] }}
+        initialValues={{ id: newId, personStatus: 'MARTYR', maritalStatus: 'MARRIED', classification: 'MEDIUM', wives: [], children: [] }}
         scrollToFirstError
       >
         <Form.Item name="id" hidden><Input /></Form.Item>
@@ -243,6 +276,20 @@ export default function MartyrWizardPage() {
         {/* 1. بيانات الشهيد */}
         <Card className="h-card" variant="borderless" style={{ display: step === 0 ? undefined : 'none' }} title={<span className="h-section-title"><IdcardOutlined /> {t('martyrs.personal')}</span>}>
           <Row gutter={16}>
+            <Col xs={24} md={6} style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+              <PhotoPicker
+                martyrId={editing ? editId : undefined}
+                existing={editing ? file?.documents.find((d) => d.kind === 'PHOTO') : undefined}
+                onChanged={() => void qc.invalidateQueries({ queryKey: ['martyr', editId] })}
+                {...(editing ? {} : { pendingFile: pending['PHOTO:'], onPick: (f: File | null) => pickPending('PHOTO:', f) })}
+              />
+            </Col>
+            <Col xs={24} md={18}>
+              <Form.Item name="personStatus" label={t('martyrs.personStatus')} rules={[req]}>
+                <Radio.Group optionType="button" buttonStyle="solid" size="large"
+                  options={(['MARTYR', 'PRISONER', 'MISSING'] as const).map((m) => ({ value: m, label: t(`enums.personStatus.${m}`) }))} />
+              </Form.Item>
+            </Col>
             <Col xs={24} md={12}>
               <Form.Item name="fullName" label={t('martyrs.fullName')} rules={[req, { min: 3 }]}>
                 <Input size="large" />
@@ -257,7 +304,7 @@ export default function MartyrWizardPage() {
               <Form.Item name="birthDate" label={t('common.birthDate')}><DatePicker style={{ width: '100%' }} /></Form.Item>
             </Col>
             <Col xs={24} md={6}>
-              <Form.Item name="martyrdomDate" label={t('martyrs.martyrdomDate')} rules={[req]}><DatePicker style={{ width: '100%' }} /></Form.Item>
+              <Form.Item name="martyrdomDate" label={t('martyrs.martyrdomDate')} rules={personStatus === 'MARTYR' ? [req] : []}><DatePicker style={{ width: '100%' }} /></Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="maritalStatus" label={t('martyrs.maritalStatus')} rules={[req]}>
@@ -273,6 +320,33 @@ export default function MartyrWizardPage() {
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="address" label={t('martyrs.address')}><Input /></Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Divider titlePlacement="start" style={{ marginTop: 4 }}><span className="h-section-title">{t('martyrs.workHousing')}</span></Divider>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item name="incomeSource" label={t('martyrs.incomeSource')}>
+                <Select allowClear placeholder={t('common.optional')}
+                  options={(['UNEMPLOYED', 'FULL_TIME', 'GOVERNMENT', 'PRIVATE', 'OTHER'] as const).map((m) => ({ value: m, label: t(`enums.income.${m}`) }))} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={10}>
+              <Form.Item name="employer" label={t('martyrs.employer')}><Input maxLength={150} /></Form.Item>
+            </Col>
+            <Col xs={24} md={6}>
+              <Form.Item name="rank" label={t('martyrs.rank')}><Input maxLength={80} /></Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="housingType" label={t('martyrs.housingType')}>
+                <Radio.Group optionType="button" buttonStyle="solid"
+                  options={(['CONCRETE', 'ZINC', 'TENT'] as const).map((m) => ({ value: m, label: t(`enums.housingType.${m}`) }))} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="housingOwnership" label={t('martyrs.housingOwnership')}>
+                <Radio.Group optionType="button" buttonStyle="solid"
+                  options={(['OWNED', 'RENTED', 'CAMP'] as const).map((m) => ({ value: m, label: t(`enums.housingOwnership.${m}`) }))} />
+              </Form.Item>
             </Col>
             <Col xs={24}>
               <Form.Item name="notes" label={t('common.notes')}><Input.TextArea rows={3} /></Form.Item>
@@ -397,15 +471,8 @@ export default function MartyrWizardPage() {
             slots={slots}
             canEdit
             onChanged={() => void qc.invalidateQueries({ queryKey: ['martyr', editId] })}
-            {...(editing ? {} : {
-              pending,
-              onPick: (key: string, f: File | null) => setPending((p) => {
-                const n = { ...p }
-                if (f) n[key] = f
-                else delete n[key]
-                return n
-              }),
-            })}
+            showOther
+            {...(editing ? {} : { pending, onPick: pickPending, pendingOther, onPendingOtherChange: setPendingOther })}
           />
         </Card>
       )}
@@ -419,6 +486,12 @@ export default function MartyrWizardPage() {
             <Descriptions.Item label={t('martyrs.martyrdomDate')}>{fmtDate(v.martyrdomDate?.toDate())}</Descriptions.Item>
             <Descriptions.Item label={t('martyrs.maritalStatus')}>{v.maritalStatus && t(`enums.marital.${v.maritalStatus}`)}</Descriptions.Item>
             <Descriptions.Item label={t('martyrs.classification')}>{v.classification && <ClassificationTag value={v.classification} />}</Descriptions.Item>
+            <Descriptions.Item label={t('martyrs.personStatus')}>{t(`enums.personStatus.${v.personStatus ?? 'MARTYR'}`)}</Descriptions.Item>
+            <Descriptions.Item label={t('martyrs.incomeSource')}>{v.incomeSource ? t(`enums.income.${v.incomeSource}`) : '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('martyrs.employer')}>{[v.employer, v.rank].filter(Boolean).join(' · ') || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('martyrs.housing')}>
+              {[v.housingType && t(`enums.housingType.${v.housingType}`), v.housingOwnership && t(`enums.housingOwnership.${v.housingOwnership}`)].filter(Boolean).join(' · ') || '—'}
+            </Descriptions.Item>
             <Descriptions.Item label={t('martyrs.guardian')}>{v.guardianName ? `${v.guardianName} (${v.guardianRelation ?? ''}) ${v.guardianPhone ?? ''}` : '—'}</Descriptions.Item>
             <Descriptions.Item label={t('martyrs.wives')} span={3}>{isSingle ? '—' : (v.wives ?? []).map((w) => w.fullName).join('، ') || '—'}</Descriptions.Item>
             <Descriptions.Item label={`${t('martyrs.childrenCount')} (${(v.children ?? []).length})`} span={3}>
@@ -427,7 +500,7 @@ export default function MartyrWizardPage() {
             <Descriptions.Item label={t('martyrs.payment')} span={3}>
               {[v.palpayWallet && `PalPay: ${v.palpayWallet}`, v.jawwalPay && `Jawwal Pay: ${v.jawwalPay}`, v.bankAccount && `${v.bankName ?? ''} ${v.bankAccount}`].filter(Boolean).join(' · ') || '—'}
             </Descriptions.Item>
-            {!editing && <Descriptions.Item label={t('documents.title')} span={3}>{Object.keys(pending).length} / {slots.filter((s) => s.required).length}</Descriptions.Item>}
+            {!editing && <Descriptions.Item label={t('documents.title')} span={3}>{slots.filter((s) => s.required && pending[slotKey(s.kind, s.ownerId)]).length} / {slots.filter((s) => s.required).length}{pendingOther.length ? ` · ${t('documents.otherDocs')}: ${pendingOther.length}` : ''}</Descriptions.Item>}
           </Descriptions>
           {(v.children ?? []).length === 0 && (v.wives ?? []).length === 0 && <Empty style={{ marginTop: 16 }} image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('common.noData')} />}
         </Card>
