@@ -9,6 +9,8 @@ export const MESSAGES: Dict = {
   'errors.notFound': { ar: 'السجل غير موجود', en: 'Record not found' },
   'errors.duplicateNationalId': { ar: 'رقم الهوية مسجّل مسبقاً', en: 'National ID already exists' },
   'errors.duplicateUsername': { ar: 'اسم المستخدم مستخدم مسبقاً', en: 'Username already taken' },
+  'errors.duplicateCode': { ar: 'رمز الموظف هذا مستخدم لموظف ثاني، اختر رمز مختلف', en: 'This employee code is already used by another employee' },
+  'errors.codeRequired': { ar: 'لازم تكتب رمز خاص للموظف (مثلاً R100)', en: 'An employee code is required (e.g. R100)' },
   'errors.duplicateName': { ar: 'الاسم موجود مسبقاً', en: 'Name already exists' },
   'errors.invalidRecipient': { ar: 'المستلم ليس من أفراد هذه الأسرة', en: 'Recipient is not a member of this family' },
   'errors.invalidFile': {

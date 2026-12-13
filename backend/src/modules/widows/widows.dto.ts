@@ -11,6 +11,9 @@ export class SaveWidowDto {
   @ApiPropertyOptional() @IsOptional() @Matches(/^[0-9+\- ]{6,20}$/) phone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) walletNumber?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isRemarried?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['WIDOW', 'REMARRIED', 'DECEASED']) status?: 'WIDOW' | 'REMARRIED' | 'DECEASED';
+  @ApiPropertyOptional() @IsOptional() @IsDateString() remarriedAt?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() deathDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) notes?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() clientUpdatedAt?: string;
 }
@@ -18,5 +21,8 @@ export class SaveWidowDto {
 export class WidowListQuery extends ListQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) includeRemarried?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasWallet?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasPhone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasChildren?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['WIDOW', 'REMARRIED', 'DECEASED']) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() martyrId?: string;
 }

@@ -5,7 +5,7 @@ import {
 } from 'antd'
 import {
   EditOutlined, FilePdfOutlined, FileWordOutlined, GiftOutlined, PrinterOutlined, TeamOutlined, WomanOutlined, ManOutlined,
-  IdcardOutlined, WalletOutlined, FileProtectOutlined, HistoryOutlined, UserOutlined,
+  IdcardOutlined, WalletOutlined, FileProtectOutlined, HistoryOutlined, UserOutlined, CalendarOutlined,
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -19,8 +19,9 @@ import { useSaveFeedback } from '../../core/hooks/useSaveFeedback'
 import { ageOf, fmtDate, fmtDateTime, fmtNumber } from '../../core/utils/format'
 import { BenefitFormDrawer } from '../benefits/BenefitFormDrawer'
 import { usePrefs } from '../../app/Providers'
-import type { Benefit, Child, Paged, Wife } from '../../core/types'
-import { WidowModal, type WidowRow } from '../widows/WidowsPage'
+import type { Benefit, Child, Paged, Visit, Wife } from '../../core/types'
+import { VisitModal, VisitStatusTag } from '../visits/VisitsPage'
+import { WidowModal, WifeStatusTag, type WidowRow } from '../widows/WidowsPage'
 import { OrphanModal, type OrphanRow } from '../orphans/OrphansPage'
 
 function KV({ items }: { items: [string, React.ReactNode][] }) {
@@ -54,6 +55,12 @@ export default function FamilyFilePage() {
     queryFn: async () => (await api.get<Paged<Benefit>>('/benefits', { params: { martyrId: id, pageSize: 200 } })).data,
     enabled: !!id && can('benefits'),
   })
+  const [visitModal, setVisitModal] = useState<{ open: boolean; visit?: Visit }>({ open: false })
+  const visits = useQuery({
+    queryKey: ['visits', { martyrId: id }],
+    queryFn: async () => (await api.get<Paged<Visit>>('/visits', { params: { martyrId: id, pageSize: 200 } })).data,
+    enabled: !!id && can('visits'),
+  })
 
   if (isLoading) return <Skeleton active paragraph={{ rows: 14 }} />
   if (error || !f) return <Result status="404" title={t('errors.notFound')} />
@@ -63,6 +70,7 @@ export default function FamilyFilePage() {
     void qc.invalidateQueries({ queryKey: ['benefits'] })
     void qc.invalidateQueries({ queryKey: ['orphans'] })
     void qc.invalidateQueries({ queryKey: ['widows'] })
+    void qc.invalidateQueries({ queryKey: ['visits'] })
   }
   const removeAt = async (url: string, name: string) => {
     try {
@@ -128,7 +136,7 @@ export default function FamilyFilePage() {
                   {t('benefits.add')}
                 </Button>
               )}
-              {can('martyrs', 'export') && (
+              {can('martyrs', 'pdf') && (
                 <Dropdown menu={{
                   items: [
                     { key: 'pdf', icon: <PrinterOutlined />, label: t('common.print'), onClick: () => void openFile(`/martyrs/${f.id}/report`, { format: 'pdf' }) },
@@ -193,9 +201,10 @@ export default function FamilyFilePage() {
                   <Card className="h-card" variant="borderless" title={<span className="h-section-title"><WomanOutlined /> {t('martyrs.wives')} ({f.wives.length})</span>}>
                     <Table size="small" rowKey="id" pagination={false} dataSource={f.wives} locale={{ emptyText: t('common.none') }}
                       columns={[
-                        { title: t('common.name'), dataIndex: 'fullName', render: (v, w) => <Space>{v}{w.isRemarried && <Tag>{t('martyrs.remarried')}</Tag>}</Space> },
+                        { title: t('common.name'), dataIndex: 'fullName', render: (v) => <b>{v}</b> },
+                        { title: t('widows.status'), render: (_, w) => <WifeStatusTag w={w} /> },
                         { title: t('common.nationalId'), dataIndex: 'nationalId' },
-                        { title: t('common.birthDate'), dataIndex: 'birthDate', render: fmtDate },
+
                         { title: t('common.phone'), dataIndex: 'phone' },
                         { title: t('widows.wallet'), dataIndex: 'walletNumber' },
                         { title: t('widows.children'), render: (_, w) => f.children.filter((c) => c.motherId === w.id).length },
@@ -282,6 +291,30 @@ export default function FamilyFilePage() {
               </Card>
             ),
           }] : []),
+          ...(can('visits') ? [{
+            key: 'visits',
+            label: <span><CalendarOutlined /> {t('nav.visits')} ({visits.data?.total ?? 0})</span>,
+            children: (
+              <Card className="h-card" variant="borderless" extra={can('visits', 'create') && <Button type="primary" icon={<CalendarOutlined />} onClick={() => setVisitModal({ open: true })}>{t('visits.add')}</Button>}>
+                <Table<Visit> size="middle" rowKey="id" loading={visits.isFetching} dataSource={visits.data?.items} pagination={{ pageSize: 15 }} locale={{ emptyText: t('common.none') }}
+                  columns={[
+                    { title: t('visits.date'), width: 140, render: (_, v) => `${fmtDate(v.visitDate)}${v.visitTime ? ` · ${v.visitTime}` : ''}` },
+                    { title: t('visits.purpose'), dataIndex: 'purpose', render: (x) => x ?? '—' },
+                    { title: t('visits.visitors'), dataIndex: 'visitors', render: (x) => x ?? '—' },
+                    { title: t('common.status'), width: 120, render: (_, v) => <VisitStatusTag v={v} /> },
+                    { title: t('visits.outcome'), dataIndex: 'outcome', ellipsis: true, render: (x) => x ?? '—' },
+                    {
+                      title: t('common.actions'), width: 100, render: (_, v) => (
+                        <Space size={0}>
+                          {can('visits', 'update') && <Button type="text" icon={<EditOutlined />} onClick={() => setVisitModal({ open: true, visit: v })} />}
+                          {can('visits', 'delete') && <DeleteButton onConfirm={() => removeAt(`/visits/${v.id}`, fmtDate(v.visitDate))} />}
+                        </Space>
+                      ),
+                    },
+                  ]} />
+              </Card>
+            ),
+          }] : []),
           {
             key: 'timeline',
             label: <span><HistoryOutlined /> {t('martyrs.timeline')}</span>,
@@ -303,6 +336,10 @@ export default function FamilyFilePage() {
         ]}
       />
 
+      {visitModal.open && (
+        <VisitModal visit={visitModal.visit} martyrId={f.id} martyrName={f.fullName} onClose={() => setVisitModal({ open: false })}
+          onSaved={() => { setVisitModal({ open: false }); void qc.invalidateQueries({ queryKey: ['visits'] }) }} />
+      )}
       {editWife && (
         <WidowModal
           widow={{ ...editWife, updatedAt: editWife.updatedAt ?? '', martyr: { id: f.id, fullName: f.fullName, nationalId: f.nationalId, fileNumber: f.fileNumber, martyrdomDate: f.martyrdomDate }, _count: { children: 0 } } as WidowRow}

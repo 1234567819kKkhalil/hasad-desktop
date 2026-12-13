@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Col, DatePicker, List, Row, Segmented, Skeleton, Space, Tag, Typography } from 'antd'
 import {
-  GiftOutlined, HeartOutlined, IdcardOutlined, TeamOutlined, UserAddOutlined, FieldTimeOutlined, ArrowLeftOutlined, ArrowRightOutlined,
+  GiftOutlined, IdcardOutlined, TeamOutlined, UserAddOutlined, FieldTimeOutlined, ArrowLeftOutlined, ArrowRightOutlined, WomanOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -120,7 +120,7 @@ export default function DashboardPage() {
               <StatCard label={t('dashboard.orphans')} value={fmtNumber(data.totals.orphans, lang)} icon={<TeamOutlined />} color="#b8935a" onClick={() => nav('/orphans')} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatCard label={t('dashboard.widows')} value={fmtNumber(data.totals.widows, lang)} icon={<HeartOutlined />} color="#8f5f7a" onClick={() => nav('/widows')} />
+              <StatCard label={t('dashboard.widows')} value={fmtNumber(data.totals.widows, lang)} icon={<WomanOutlined />} color="#8f5f7a" onClick={() => nav('/widows')} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
               <StatCard label={t('dashboard.benefits')} value={fmtNumber(data.totals.benefitsInRange, lang)} icon={<GiftOutlined />} color="#3f7f95"

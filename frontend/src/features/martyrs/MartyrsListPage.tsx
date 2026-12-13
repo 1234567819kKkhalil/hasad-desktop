@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Col, DatePicker, Input, Row, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { EditOutlined, EyeOutlined, FilePdfOutlined, PlusOutlined, ClearOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Collapse, DatePicker, Input, Row, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { EditOutlined, EyeOutlined, FilePdfOutlined, PlusOutlined, ClearOutlined, FilterOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useMartyrs, type MartyrFilters } from './api'
@@ -22,6 +22,7 @@ export default function MartyrsListPage() {
   const [q, setQ] = useState('')
   const filters = cleanParams(f)
   const { data, isFetching } = useMartyrs(filters)
+  const advCount = (['personStatus', 'incomeSource', 'housingType', 'housingOwnership', 'employer', 'address', 'hasGuardian', 'hasWallet', 'hasPhoto', 'hasWives'] as const).filter((k) => f[k]).length
   const set = (patch: Partial<MartyrFilters>) => setF((p) => ({ ...p, ...patch, page: patch.page ?? 1 }))
 
   const remove = async (m: Martyr) => {
@@ -80,6 +81,45 @@ export default function MartyrsListPage() {
               <DatePicker.RangePicker style={{ width: '100%' }} onChange={(v) => set({ from: toIsoDate(v?.[0]), to: toIsoDate(v?.[1]) })} />
             </Space.Compact>
           </Col>
+          <Col xs={24}>
+            <Collapse ghost size="small" items={[{
+              key: 'adv',
+              label: <Space><FilterOutlined />{t('common.advancedFilters')}{advCount > 0 && <Tag color="gold">{advCount}</Tag>}</Space>,
+              children: (
+                <Row gutter={[12, 12]}>
+                  <Col xs={12} md={6}>
+                    <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.personStatus')} value={f.personStatus} onChange={(v) => set({ personStatus: v })}
+                      options={(['MARTYR', 'PRISONER', 'MISSING'] as const).map((c) => ({ value: c, label: t(`enums.personStatus.${c}`) }))} />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.incomeSource')} value={f.incomeSource} onChange={(v) => set({ incomeSource: v })}
+                      options={(['UNEMPLOYED', 'FULL_TIME', 'GOVERNMENT', 'PRIVATE', 'OTHER'] as const).map((c) => ({ value: c, label: t(`enums.income.${c}`) }))} />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.housingType')} value={f.housingType} onChange={(v) => set({ housingType: v })}
+                      options={(['CONCRETE', 'ZINC', 'TENT'] as const).map((c) => ({ value: c, label: t(`enums.housingType.${c}`) }))} />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.housingOwnership')} value={f.housingOwnership} onChange={(v) => set({ housingOwnership: v })}
+                      options={(['OWNED', 'RENTED', 'CAMP'] as const).map((c) => ({ value: c, label: t(`enums.housingOwnership.${c}`) }))} />
+                  </Col>
+                  <Col xs={12} md={6}><Input allowClear placeholder={t('martyrs.employer')} value={f.employer} onChange={(e) => set({ employer: e.target.value || undefined })} /></Col>
+                  <Col xs={12} md={6}><Input allowClear placeholder={t('martyrs.address')} value={f.address} onChange={(e) => set({ address: e.target.value || undefined })} /></Col>
+                  {([
+                    ['hasGuardian', 'martyrs.hasGuardian'],
+                    ['hasWallet', 'martyrs.hasWallet'],
+                    ['hasPhoto', 'martyrs.hasPhoto'],
+                    ['hasWives', 'martyrs.hasWives'],
+                  ] as const).map(([k, label]) => (
+                    <Col xs={12} md={3} key={k}>
+                      <Select allowClear style={{ width: '100%' }} placeholder={t(label)} value={f[k]} onChange={(v) => set({ [k]: v })}
+                        options={[{ value: 'true', label: t('common.yes') }, { value: 'false', label: t('common.no') }]} />
+                    </Col>
+                  ))}
+                </Row>
+              ),
+            }]} />
+          </Col>
         </Row>
       </Card>
 
@@ -129,7 +169,7 @@ export default function MartyrsListPage() {
                 <Space size={0}>
                   <Tooltip title={t('martyrs.openFile')}><Button type="text" icon={<EyeOutlined />} onClick={() => nav(`/martyrs/${r.id}`)} /></Tooltip>
                   {can('martyrs', 'update') && <Tooltip title={t('common.edit')}><Button type="text" icon={<EditOutlined />} onClick={() => nav(`/martyrs/${r.id}/edit`)} /></Tooltip>}
-                  {can('martyrs', 'export') && <Tooltip title={t('martyrs.familyReport')}><Button type="text" icon={<FilePdfOutlined />} onClick={() => void openFile(`/martyrs/${r.id}/report`, { format: 'pdf' })} /></Tooltip>}
+                  {can('martyrs', 'pdf') && <Tooltip title={t('martyrs.familyReport')}><Button type="text" icon={<FilePdfOutlined />} onClick={() => void openFile(`/martyrs/${r.id}/report`, { format: 'pdf' })} /></Tooltip>}
                   {can('martyrs', 'delete') && <DeleteButton title={t('martyrs.deleteConfirm')} onConfirm={() => remove(r)} />}
                 </Space>
               ),

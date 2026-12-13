@@ -8,7 +8,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { ADMIN_ONLY, IS_PUBLIC, PERMISSION } from './decorators.js';
-import { can, type Action, type AuthUser, type Section } from './permissions.js';
+import { can, exportActionFor, type Action, type AuthUser, type Section } from './permissions.js';
+import { requestContext } from '../request-context.js';
 import { UsersService } from '../../modules/users/users.service.js';
 
 /**
@@ -51,8 +52,13 @@ export class AuthGuard implements CanActivate {
       PERMISSION,
       targets,
     );
-    if (perm && !can(user, perm.section, perm.action))
-      throw new ForbiddenException('errors.forbidden');
+    if (perm) {
+      // التصدير: Excel بيحتاج صلاحية Excel، وPDF/Word بيحتاج صلاحية PDF
+      const action = perm.action === 'export' ? exportActionFor(req.query?.format) : perm.action;
+      if (!can(user, perm.section, action)) throw new ForbiddenException('errors.forbidden');
+    }
+    const store = requestContext.getStore();
+    if (store) store.user = { id: user.id, username: user.username, fullName: user.fullName, code: user.code };
     return true;
   }
 }

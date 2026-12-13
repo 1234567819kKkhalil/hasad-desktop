@@ -28,6 +28,8 @@ await build({
     'pg', 'pg-native', '@prisma/*', 'puppeteer-core', 'exceljs', 'swagger-ui-dist', '@sparticuz/chromium',
     '@nestjs/microservices', '@nestjs/microservices/*', '@nestjs/websockets', '@nestjs/websockets/*',
     'class-transformer/storage', '@fastify/*', 'cache-manager',
+    // لازم تكون نسخة وحدة مشتركة، عشان PartialType يورث قواعد التحقق (وإلا التعديلات بتنمسح)
+    'class-validator', 'class-transformer', 'class-transformer/*',
   ],
   logLevel: 'warning',
 })

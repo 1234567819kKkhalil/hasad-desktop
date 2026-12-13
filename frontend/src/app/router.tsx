@@ -7,20 +7,52 @@ import { AppLayout } from '../core/layout/AppLayout'
 import LoginPage from '../features/auth/LoginPage'
 import type { Action, Section } from '../core/types'
 
-const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
-const MartyrsListPage = lazy(() => import('../features/martyrs/MartyrsListPage'))
-const MartyrWizardPage = lazy(() => import('../features/martyrs/MartyrWizardPage'))
-const FamilyFilePage = lazy(() => import('../features/martyrs/FamilyFilePage'))
-const OrphansPage = lazy(() => import('../features/orphans/OrphansPage'))
-const WidowsPage = lazy(() => import('../features/widows/WidowsPage'))
-const BenefitsPage = lazy(() => import('../features/benefits/BenefitsPage'))
-const LookupsPage = lazy(() => import('../features/lookups/LookupsPage'))
-const AlertsPage = lazy(() => import('../features/alerts/AlertsPage'))
-const UsersPage = lazy(() => import('../features/users/UsersPage'))
-const AuditPage = lazy(() => import('../features/audit/AuditPage'))
-const ArchivePage = lazy(() => import('../features/archive/ArchivePage'))
-const BackupsPage = lazy(() => import('../features/backups/BackupsPage'))
-const ProfilePage = lazy(() => import('../features/profile/ProfilePage'))
+const DashboardPage = lazyPage(() => import('../features/dashboard/DashboardPage'))
+const MartyrsListPage = lazyPage(() => import('../features/martyrs/MartyrsListPage'))
+const MartyrWizardPage = lazyPage(() => import('../features/martyrs/MartyrWizardPage'))
+const FamilyFilePage = lazyPage(() => import('../features/martyrs/FamilyFilePage'))
+const OrphansPage = lazyPage(() => import('../features/orphans/OrphansPage'))
+const WidowsPage = lazyPage(() => import('../features/widows/WidowsPage'))
+const BenefitsPage = lazyPage(() => import('../features/benefits/BenefitsPage'))
+const VisitsPage = lazyPage(() => import('../features/visits/VisitsPage'))
+const LookupsPage = lazyPage(() => import('../features/lookups/LookupsPage'))
+const AlertsPage = lazyPage(() => import('../features/alerts/AlertsPage'))
+const UsersPage = lazyPage(() => import('../features/users/UsersPage'))
+const AuditPage = lazyPage(() => import('../features/audit/AuditPage'))
+const ArchivePage = lazyPage(() => import('../features/archive/ArchivePage'))
+const BackupsPage = lazyPage(() => import('../features/backups/BackupsPage'))
+const ProfilePage = lazyPage(() => import('../features/profile/ProfilePage'))
+
+/**
+ * تحميل الصفحة، وإذا فشل (مثلاً بعد تحديث البرنامج والملفات القديمة انمسحت) بنعمل تحديث تلقائي مرة وحدة
+ * بدل ما تطلع شاشة خطأ.
+ */
+function lazyPage<T extends { default: React.ComponentType }>(load: () => Promise<T>) {
+  return lazy(async () => {
+    try {
+      const m = await load()
+      try {
+        sessionStorage.removeItem('hasad.chunkReload')
+      } catch {
+        /* ignore */
+      }
+      return m
+    } catch (e) {
+      let reloaded = false
+      try {
+        reloaded = sessionStorage.getItem('hasad.chunkReload') === '1'
+        sessionStorage.setItem('hasad.chunkReload', '1')
+      } catch {
+        /* ignore */
+      }
+      if (!reloaded) {
+        window.location.reload()
+        return new Promise<T>(() => {})
+      }
+      throw e
+    }
+  })
+}
 
 function Loading() {
   return <div style={{ display: 'grid', placeItems: 'center', minHeight: 320 }}><Spin size="large" /></div>
@@ -75,6 +107,7 @@ const router = createBrowserRouter([
       { path: 'orphans', element: <Guard section="orphans"><OrphansPage /></Guard> },
       { path: 'widows', element: <Guard section="widows"><WidowsPage /></Guard> },
       { path: 'benefits', element: <Guard section="benefits"><BenefitsPage /></Guard> },
+      { path: 'visits', element: <Guard section="visits"><VisitsPage /></Guard> },
       { path: 'lookups', element: <Guard section="lookups"><LookupsPage /></Guard> },
       { path: 'alerts', element: <Guard section="alerts"><AlertsPage /></Guard> },
       { path: 'users', element: <Guard section="users"><UsersPage /></Guard> },

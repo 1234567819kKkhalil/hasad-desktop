@@ -43,4 +43,11 @@ export class BenefitListQuery extends ListQueryDto {
   @ApiPropertyOptional({ enum: RECIPIENT }) @IsOptional() @IsIn(RECIPIENT) recipientType?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) deleted?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) signature?: string;
+  // فلترة مفصّلة
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(5) currency?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() minAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() maxAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['cash', 'inkind']) kind?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['NEEDY', 'MEDIUM', 'GOOD', 'EXCELLENT']) classification?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['MARTYR', 'PRISONER', 'MISSING']) personStatus?: string;
 }

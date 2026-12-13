@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Avatar, Badge, Button, Card, Checkbox, Col, Drawer, Form, Input, Row, Select, Space, Switch, Table, Tag, Typography } from 'antd'
-import { CrownOutlined, EditOutlined, KeyOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons'
+import { CrownOutlined, EditOutlined, IdcardOutlined, KeyOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api, write } from '../../core/api/client'
@@ -89,6 +89,28 @@ function UserDrawer({ user, onClose, onSaved }: { user?: UserRow; onClose: () =>
           <Col span={12}><Form.Item name="fullName" label={t('users.fullName')} rules={[req]}><Input prefix={<UserOutlined />} /></Form.Item></Col>
           <Col span={12}><Form.Item name="username" label={t('users.username')} rules={[req, { pattern: /^[a-zA-Z0-9._-]{3,40}$/, message: 'a-z 0-9 . _ -' }]}><Input dir="ltr" /></Form.Item></Col>
           <Col span={12}>
+            <Form.Item
+              name="code"
+              label={t('users.code')}
+              extra={t('users.codeHint')}
+              normalize={(v?: string) => v?.toUpperCase().replace(/\s/g, '')}
+              validateDebounce={400}
+              rules={[
+                ...(isAdmin ? [] : [{ required: true, message: t('users.codeRequired') }]),
+                { pattern: /^[A-Za-z0-9-]{1,20}$/, message: t('users.codeFormat') },
+                {
+                  validator: async (_: unknown, value?: string) => {
+                    if (!value || !/^[A-Za-z0-9-]{1,20}$/.test(value)) return
+                    const r = await api.get<{ taken: boolean; owner: string | null }>(`/users/check-code/${encodeURIComponent(value)}`, { params: { except: user?.id } })
+                    if (r.data.taken) throw new Error(t('users.codeTaken', { name: r.data.owner ?? '' }))
+                  },
+                },
+              ]}
+            >
+              <Input dir="ltr" prefix={<IdcardOutlined />} placeholder="R100" maxLength={20} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
             <Form.Item name="password" label={t('users.password')} extra={user ? t('users.passwordKeep') : t('auth.passwordMin')} rules={user ? [{ min: 8 }] : [req, { min: 8, message: t('auth.passwordMin') }]}>
               <Input.Password prefix={<KeyOutlined />} autoComplete="new-password" />
             </Form.Item>
@@ -155,6 +177,7 @@ export default function UsersPage() {
             },
             { title: t('common.status'), render: (_, u) => <Badge status={u.isActive ? 'success' : 'default'} text={u.isActive ? t('users.active') : t('users.inactive')} /> },
             { title: t('users.permissions'), render: (_, u) => u.isAdmin ? <Tag color="gold">{t('users.admin')}</Tag> : <Space size={[4, 4]} wrap>{Object.entries(u.permissions ?? {}).filter(([, a]) => a?.length).map(([s, a]) => <Tag key={s}>{t(`users.sections.${s}`)} ({a!.length})</Tag>)}{permCount(u.permissions) === 0 && '—'}</Space> },
+            { title: t('users.code'), dataIndex: 'code', width: 110, render: (v: string | null) => v ? <Tag color="geekblue" style={{ fontWeight: 700, fontFamily: 'monospace' }}>{v}</Tag> : '—' },
             { title: t('users.lastLogin'), dataIndex: 'lastLoginAt', render: fmtDateTime },
             {
               title: t('common.actions'), width: 100, render: (_, u) => (

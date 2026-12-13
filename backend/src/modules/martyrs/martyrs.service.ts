@@ -5,12 +5,13 @@ import {
 } from '@nestjs/common';
 import { MartyrsRepository, LIST_INCLUDE, type FamilyMemberRow } from './martyrs.repository.js';
 import { AuditService } from '../audit/audit.service.js';
-import { ExportService, esc, type ExportColumn, type ExportFormat, type Lang } from '../export/export.service.js';
+import { ExportService, type ExportColumn, type ExportFormat, type Lang, type Report } from '../export/export.service.js';
 import type { RequestMeta } from '../../common/auth/decorators.js';
 import { nameOrIdFilter, normalizeArabic } from '../../common/utils/arabic.js';
 import { ageInYears, dateRange, fmtDate, toDate } from '../../common/utils/dates.js';
 import { label } from '../../common/i18n/labels.js';
 import type { ChildDto, MartyrListQuery, SaveMartyrDto, WifeDto } from './martyrs.dto.js';
+import { wifeStatusData } from './martyrs.dto.js';
 
 export interface FamilyMember {
   type: 'WIFE' | 'CHILD' | 'GUARDIAN';
@@ -61,6 +62,23 @@ export class MartyrsService {
     if (md) where.martyrdomDate = md;
     if (q.hasChildren === 'true') where.children = { some: { deletedAt: null } };
     if (q.hasChildren === 'false') where.children = { none: { deletedAt: null } };
+    // فلترة مفصّلة
+    if (q.personStatus) where.personStatus = q.personStatus;
+    if (q.incomeSource) where.incomeSource = q.incomeSource;
+    if (q.housingType) where.housingType = q.housingType;
+    if (q.housingOwnership) where.housingOwnership = q.housingOwnership;
+    if (q.employer?.trim()) where.employer = { contains: q.employer.trim(), mode: 'insensitive' };
+    if (q.address?.trim()) where.address = { contains: q.address.trim(), mode: 'insensitive' };
+    if (q.hasGuardian === 'true') where.guardianName = { not: null };
+    if (q.hasGuardian === 'false') where.guardianName = null;
+    const and: Record<string, unknown>[] = [];
+    if (q.hasWallet === 'true') and.push({ OR: [{ palpayWallet: { not: null } }, { jawwalPay: { not: null } }, { bankAccount: { not: null } }] });
+    if (q.hasWallet === 'false') Object.assign(where, { palpayWallet: null, jawwalPay: null, bankAccount: null });
+    if (q.hasPhoto === 'true') and.push({ documents: { some: { kind: 'PHOTO', deletedAt: null } } });
+    if (q.hasPhoto === 'false') and.push({ documents: { none: { kind: 'PHOTO', deletedAt: null } } });
+    if (q.hasWives === 'true') and.push({ wives: { some: { deletedAt: null } } });
+    if (q.hasWives === 'false') and.push({ wives: { none: { deletedAt: null } } });
+    if (and.length) where.AND = and;
     return where;
   }
 
@@ -179,7 +197,7 @@ export class MartyrsService {
       birthDate: toDate(w.birthDate),
       phone: w.phone || null,
       walletNumber: w.walletNumber || null,
-      isRemarried: !!w.isRemarried,
+      ...wifeStatusData(w),
       notes: w.notes || null,
     };
   }
@@ -326,64 +344,61 @@ export class MartyrsService {
     const f = await this.getFamily(id);
     const t = (ar: string, en: string) => (lang === 'ar' ? ar : en);
     const comp = this.completeness(f);
-    const field = (k: string, v: unknown) => `<div><b>${esc(k)}</b>${esc(v ?? '—') || '—'}</div>`;
-    const body = `
-      <div class="brand"><div><h1>${t('ملف أسرة الشهيد', 'Martyr family file')}: ${esc(f.fullName)}</h1>
-      <div class="muted">${t('رقم الملف', 'File #')} ${f.fileNumber} · ${t('اكتمال الأوراق', 'Documents')}: ${comp.percent}% · ${new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</div></div>
-      <div class="logo">${t('حصاد', 'HASAD')}</div></div>
-
-      <h2>${t('بيانات الشهيد', 'Martyr details')}</h2>
-      <div class="grid">
-        ${field(t('الاسم', 'Name'), f.fullName)}
-        ${field(t('رقم الهوية', 'National ID'), f.nationalId)}
-        ${field(t('تاريخ الميلاد', 'Birth date'), fmtDate(f.birthDate))}
-        ${field(t('تاريخ الاستشهاد', 'Martyrdom date'), fmtDate(f.martyrdomDate))}
-        ${field(t('الحالة الاجتماعية', 'Marital status'), label('marital', f.maritalStatus, lang))}
-        ${field(t('التصنيف', 'Classification'), label('classification', f.classification, lang))}
-        ${field(t('العنوان', 'Address'), f.address)}
-        ${field(t('الحالة', 'Status'), label('personStatus', (f as { personStatus?: string }).personStatus, lang))}
-        ${field(t('مصدر الدخل', 'Income source'), label('income', (f as { incomeSource?: string }).incomeSource, lang))}
-        ${field(t('جهة العمل', 'Employer'), (f as { employer?: string }).employer)}
-        ${field(t('الرتبة', 'Rank'), (f as { rank?: string }).rank)}
-        ${field(t('السكن', 'Housing'), [label('housingType', (f as { housingType?: string }).housingType, lang), label('housingOwnership', (f as { housingOwnership?: string }).housingOwnership, lang)].filter(Boolean).join(' · '))}
-      </div>
-
-      <h2>${t('الوكيل وطرق الدفع', 'Guardian & payment')}</h2>
-      <div class="grid">
-        ${field(t('اسم الوكيل', 'Guardian'), f.guardianName)}
-        ${field(t('صلة القرابة', 'Relation'), f.guardianRelation)}
-        ${field(t('هوية الوكيل', 'Guardian ID'), f.guardianNationalId)}
-        ${field(t('جوال الوكيل', 'Phone'), f.guardianPhone)}
-        ${field(t('جوال بديل', 'Alt. phone'), f.guardianAltPhone)}
-        ${field('PalPay', f.palpayWallet)}
-        ${field('Jawwal Pay', f.jawwalPay)}
-        ${field(t('البنك', 'Bank'), [f.bankName, f.bankAccount].filter(Boolean).join(' - '))}
-      </div>
-
-      <h2>${t('الزوجات', 'Wives')} (${f.wives.length})</h2>
-      <table><thead><tr><th>${t('الاسم', 'Name')}</th><th>${t('الهوية', 'ID')}</th><th>${t('تاريخ الميلاد', 'Birth')}</th><th>${t('الجوال', 'Phone')}</th><th>${t('المحفظة', 'Wallet')}</th></tr></thead><tbody>
-      ${(f.wives as unknown as { fullName: string; nationalId: string | null; birthDate: Date | null; phone: string | null; walletNumber: string | null }[]).map((w) => `<tr><td>${esc(w.fullName)}</td><td>${esc(w.nationalId)}</td><td>${fmtDate(w.birthDate)}</td><td>${esc(w.phone)}</td><td>${esc(w.walletNumber)}</td></tr>`).join('') || `<tr><td colspan="5">—</td></tr>`}
-      </tbody></table>
-
-      <h2>${t('الأبناء (الأيتام)', 'Children (orphans)')} (${f.children.length})</h2>
-      <table><thead><tr><th>${t('الاسم', 'Name')}</th><th>${t('الهوية', 'ID')}</th><th>${t('تاريخ الميلاد', 'Birth')}</th><th>${t('العمر', 'Age')}</th><th>${t('الجنس', 'Gender')}</th></tr></thead><tbody>
-      ${f.children.map((c) => `<tr><td>${esc(c.fullName)}</td><td>${esc(c.nationalId)}</td><td>${fmtDate(c.birthDate)}</td><td>${ageInYears(c.birthDate) ?? ''}</td><td>${label('gender', c.gender, lang)}</td></tr>`).join('') || `<tr><td colspan="5">—</td></tr>`}
-      </tbody></table>
-
-      <h2>${t('الاستفادات', 'Benefits')} (${benefits.length})</h2>
-      <table><thead><tr><th>${t('التاريخ', 'Date')}</th><th>${t('النوع', 'Type')}</th><th>${t('المستلم', 'Recipient')}</th><th>${t('القيمة/الكمية', 'Amount/Qty')}</th><th>${t('المصدر', 'Source')}</th></tr></thead><tbody>
-      ${benefits.map((b) => `<tr><td>${esc(b.date)}</td><td>${esc(b.type)}</td><td>${esc(b.recipient)}</td><td>${esc(b.amount)}</td><td>${esc(b.donor)}</td></tr>`).join('') || `<tr><td colspan="5">—</td></tr>`}
-      </tbody></table>
-
-      <h2>${t('الأوراق الثبوتية الناقصة', 'Missing documents')}</h2>
-      <div>${comp.missing.map((m) => esc(label('doc', m.kind, lang) + (m.ownerName ? ` (${m.ownerName})` : ''))).join(' · ') || t('مكتملة ✔', 'Complete ✔')}</div>
-      ${f.notes ? `<h2>${t('ملاحظات', 'Notes')}</h2><div>${esc(f.notes)}</div>` : ''}
-    `;
-    const html = this.exporter.wrapHtml(body, lang, f.fullName);
+    const m = f as typeof f & { personStatus?: string; incomeSource?: string; employer?: string; rank?: string; housingType?: string; housingOwnership?: string };
+    type WifeRow = { fullName: string; nationalId: string | null; phone: string | null; walletNumber: string | null; status?: string; remarriedAt?: Date | null; deathDate?: Date | null };
+    const wifeStatus = (w: WifeRow) => {
+      const s = label('wifeStatus', w.status ?? 'WIDOW', lang);
+      const d = w.status === 'REMARRIED' ? w.remarriedAt : w.status === 'DECEASED' ? w.deathDate : null;
+      return d ? `${s} (${fmtDate(d)})` : s;
+    };
+    const report: Report = {
+      title: `${t('ملف أسرة الشهيد', 'Martyr family file')}: ${f.fullName}`,
+      subtitle: `${t('رقم الملف', 'File #')} ${f.fileNumber} · ${t('اكتمال الأوراق', 'Documents')}: ${comp.percent}%`,
+      blocks: [
+        { type: 'h2', text: t('بيانات الشهيد', 'Martyr details') },
+        { type: 'fields', items: [
+          [t('الاسم', 'Name'), f.fullName],
+          [t('رقم الهوية', 'National ID'), f.nationalId],
+          [t('تاريخ الميلاد', 'Birth date'), fmtDate(f.birthDate)],
+          [t('تاريخ الاستشهاد', 'Martyrdom date'), fmtDate(f.martyrdomDate)],
+          [t('الحالة', 'Status'), label('personStatus', m.personStatus, lang)],
+          [t('الحالة الاجتماعية', 'Marital status'), label('marital', f.maritalStatus, lang)],
+          [t('التصنيف', 'Classification'), label('classification', f.classification, lang)],
+          [t('العنوان', 'Address'), f.address],
+          [t('مصدر الدخل', 'Income source'), label('income', m.incomeSource, lang)],
+          [t('جهة العمل', 'Employer'), m.employer],
+          [t('الرتبة', 'Rank'), m.rank],
+          [t('السكن', 'Housing'), [label('housingType', m.housingType, lang), label('housingOwnership', m.housingOwnership, lang)].filter(Boolean).join(' · ')],
+        ] },
+        { type: 'h2', text: t('الوكيل وطرق الدفع', 'Guardian & payment') },
+        { type: 'fields', items: [
+          [t('اسم الوكيل', 'Guardian'), f.guardianName],
+          [t('صلة القرابة', 'Relation'), f.guardianRelation],
+          [t('هوية الوكيل', 'Guardian ID'), f.guardianNationalId],
+          [t('جوال الوكيل', 'Phone'), f.guardianPhone],
+          [t('جوال بديل', 'Alt. phone'), f.guardianAltPhone],
+          ['PalPay', f.palpayWallet],
+          ['Jawwal Pay', f.jawwalPay],
+          [t('البنك', 'Bank'), [f.bankName, f.bankAccount].filter(Boolean).join(' - ')],
+        ] },
+        { type: 'h2', text: `${t('الزوجات', 'Wives')} (${f.wives.length})` },
+        { type: 'table',
+          headers: [t('الاسم', 'Name'), t('الهوية', 'ID'), t('الحالة', 'Status'), t('الجوال', 'Phone'), t('المحفظة', 'Wallet')],
+          rows: (f.wives as unknown as WifeRow[]).map((w) => [w.fullName, w.nationalId, wifeStatus(w), w.phone, w.walletNumber]) },
+        { type: 'h2', text: `${t('الأبناء (الأيتام)', 'Children (orphans)')} (${f.children.length})` },
+        { type: 'table',
+          headers: [t('الاسم', 'Name'), t('الهوية', 'ID'), t('تاريخ الميلاد', 'Birth'), t('العمر', 'Age'), t('الجنس', 'Gender')],
+          rows: f.children.map((c) => [c.fullName, c.nationalId, fmtDate(c.birthDate), ageInYears(c.birthDate) ?? '', label('gender', c.gender, lang)]) },
+        { type: 'h2', text: `${t('الاستفادات', 'Benefits')} (${benefits.length})` },
+        { type: 'table',
+          headers: [t('التاريخ', 'Date'), t('النوع', 'Type'), t('المستلم', 'Recipient'), t('القيمة/الكمية', 'Amount/Qty'), t('المصدر', 'Source')],
+          rows: benefits.map((b) => [b.date, b.type, b.recipient, b.amount, b.donor]) },
+        { type: 'h2', text: t('الأوراق الثبوتية الناقصة', 'Missing documents') },
+        { type: 'text', text: comp.missing.map((x) => label('doc', x.kind, lang) + (x.ownerName ? ` (${x.ownerName})` : '')).join(' · ') || t('مكتملة ✔', 'Complete ✔') },
+        ...(f.notes ? [{ type: 'h2' as const, text: t('ملاحظات', 'Notes') }, { type: 'text' as const, text: f.notes }] : []),
+      ],
+    };
     await this.audit.log(meta, 'EXPORT', 'martyr', id, null, { format }, `تقرير ملف ${f.fullName}`);
-    const filename = `${t('ملف', 'file')}-${f.fullName}-${f.fileNumber}.${format}`;
-    return format === 'pdf'
-      ? { buffer: await this.exporter.htmlToPdf(html), mime: 'application/pdf', filename }
-      : { buffer: this.exporter.htmlToWord(html), mime: 'application/msword', filename };
+    return this.exporter.render(format, report, lang, `${t('ملف', 'file')}-${f.fullName}-${f.fileNumber}`);
   }
 }

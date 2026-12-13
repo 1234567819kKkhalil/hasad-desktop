@@ -17,6 +17,11 @@ export class CreateUserDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(120)
   fullName: string;
 
+  /** رمز الموظف (مثلاً R100): حروف إنجليزية وأرقام وشرطة، بدون تكرار */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20)
+  @Matches(/^[A-Za-z0-9-]{1,20}$/, { message: 'code: letters, digits and - only' })
+  code?: string;
+
   @ApiProperty() @IsString() @MinLength(8) @MaxLength(100)
   password: string;
 

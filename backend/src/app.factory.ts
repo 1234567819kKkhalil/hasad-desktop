@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
+import { requestContextMiddleware } from './common/request-context.js';
 
 /** إعداد التطبيق، مشترك بين التشغيل على الجهاز والتشغيل على Vercel */
 export async function createApp(): Promise<NestExpressApplication> {
@@ -19,6 +20,7 @@ export async function createApp(): Promise<NestExpressApplication> {
     logger: process.env.VERCEL ? ['error', 'warn'] : undefined,
   });
   app.set('trust proxy', 1);
+  app.use(requestContextMiddleware);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
 
   const origins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:4173')

@@ -4,7 +4,7 @@ import { Button, Card, Col, Drawer, Empty, Input, InputNumber, Row, Select, Skel
 import { ManOutlined, TeamOutlined, WomanOutlined, HomeOutlined, RiseOutlined, UnorderedListOutlined, IdcardOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DatePicker, Form, Modal, Radio } from 'antd'
-import { EditOutlined } from '@ant-design/icons'
+import { ClearOutlined, EditOutlined } from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import { write } from '../../core/api/client'
 import { DeleteButton } from '../../core/components/ui'
@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../core/api/client'
 import { ExportButtons, PageHeader, StatCard, ClassificationTag } from '../../core/components/ui'
 import { useMartyrs } from '../martyrs/api'
+import { MartyrSelect } from '../../core/components/MartyrSelect'
 import { DocumentsPanel, buildSlots } from '../martyrs/DocumentsPanel'
 import { useAuth } from '../../core/auth/AuthContext'
 import { usePrefs } from '../../app/Providers'
@@ -70,6 +71,7 @@ function FamilyDrawer({ martyrId, onClose, onEdit, onDelete }: { martyrId: strin
   const { t } = useTranslation()
   const { can } = useAuth()
   const nav = useNavigate()
+  const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['orphans', 'family', martyrId],
     queryFn: async () => (await api.get<FamilyOrphans>(`/orphans/families/${martyrId}`)).data,
@@ -101,8 +103,8 @@ function FamilyDrawer({ martyrId, onClose, onEdit, onDelete }: { martyrId: strin
                 <div><div className="k">{t('common.gender')}</div><div className="v">{t(`enums.gender.${o.gender}`)}</div></div>
                 <div><div className="k">{t('martyrs.mother')}</div><div className="v">{o.mother ?? '—'}</div></div>
               </div>
-              <DocumentsPanel martyrId={martyrId} documents={o.documents} canEdit={false}
-                slots={buildSlots(t, { children: [{ id: o.id, fullName: o.fullName }], wives: [] }).filter((s) => s.kind === 'BIRTH_CERT')} />
+              <DocumentsPanel martyrId={martyrId} documents={o.documents} canEdit={can('martyrs', 'update')} onChanged={() => void qc.invalidateQueries({ queryKey: ['orphans'] })}
+                slots={buildSlots(t, { children: [{ id: o.id, fullName: o.fullName }], wives: [] }).filter((s) => s.kind === 'BIRTH_CERT' || s.kind === 'CHILD_PHOTO')} />
             </Card>
           ))}
         </Space>
@@ -117,7 +119,7 @@ export default function OrphansPage() {
   const { can } = useAuth()
   const [open, setOpen] = useState<string | null>(null)
   const [fq, setFq] = useState<{ q?: string; page: number; pageSize: number }>({ page: 1, pageSize: 20 })
-  const [oq, setOq] = useState<{ q?: string; gender?: string; ageFrom?: number; ageTo?: number; page: number; pageSize: number }>({ page: 1, pageSize: 20 })
+  const [oq, setOq] = useState<{ q?: string; gender?: string; ageFrom?: number; ageTo?: number; martyrId?: string; hasBirthCert?: string; hasPhoto?: string; hasId?: string; martyrStatus?: string; motherStatus?: string; page: number; pageSize: number }>({ page: 1, pageSize: 20 })
   const summary = useQuery({ queryKey: ['orphans', 'summary'], queryFn: async () => (await api.get<Summary>('/orphans/summary')).data })
   const families = useMartyrs(cleanParams(fq), '/orphans/families')
   const oParams = cleanParams(oq)
@@ -146,7 +148,7 @@ export default function OrphansPage() {
   return (
     <>
       <PageHeader title={t('orphans.title')} subtitle={t('orphans.subtitle')}
-        extra={<ExportButtons url="/orphans/export" params={cleanParams({ q: oq.q, gender: oq.gender, ageFrom: oq.ageFrom, ageTo: oq.ageTo })} section="orphans" />} />
+        extra={<ExportButtons url="/orphans/export" params={cleanParams({ ...oq, page: undefined, pageSize: undefined })} section="orphans" />} />
       <Row gutter={[16, 16]} style={{ marginBottom: 18 }}>
         <Col xs={12} lg={6}><StatCard label={t('orphans.total')} value={fmtNumber(s?.total ?? 0, lang)} icon={<TeamOutlined />} color="#b8935a" /></Col>
         <Col xs={12} lg={6}><StatCard label={t('orphans.families')} value={fmtNumber(s?.families ?? 0, lang)} icon={<HomeOutlined />} color="#1d6b67" /></Col>
@@ -193,7 +195,18 @@ export default function OrphansPage() {
                   <InputNumber min={0} max={40} placeholder={t('orphans.ageFrom')} value={oq.ageFrom} onChange={(v) => setOq({ ...oq, ageFrom: v ?? undefined, page: 1 })} />
                   <InputNumber min={0} max={40} placeholder={t('orphans.ageTo')} value={oq.ageTo} onChange={(v) => setOq({ ...oq, ageTo: v ?? undefined, page: 1 })} />
                 </Space.Compact>
-                {can('orphans', 'export') && <Tag color="gold">{t('orphans.report')} ↗</Tag>}
+                <MartyrSelect allowClear placeholder={t('orphans.father')} style={{ width: 240 }} value={oq.martyrId} onChange={(id) => setOq({ ...oq, martyrId: id, page: 1 })} />
+                <Select allowClear placeholder={t('orphans.hasBirthCert')} style={{ width: 170 }} value={oq.hasBirthCert} onChange={(v) => setOq({ ...oq, hasBirthCert: v, page: 1 })}
+                  options={[{ value: 'true', label: t('documents.uploaded') }, { value: 'false', label: t('documents.missing') }]} />
+                <Select allowClear placeholder={t('orphans.hasPhoto')} style={{ width: 150 }} value={oq.hasPhoto} onChange={(v) => setOq({ ...oq, hasPhoto: v, page: 1 })}
+                  options={[{ value: 'true', label: t('common.yes') }, { value: 'false', label: t('common.no') }]} />
+                <Select allowClear placeholder={t('orphans.hasId')} style={{ width: 150 }} value={oq.hasId} onChange={(v) => setOq({ ...oq, hasId: v, page: 1 })}
+                  options={[{ value: 'true', label: t('common.yes') }, { value: 'false', label: t('common.no') }]} />
+                <Select allowClear placeholder={t('orphans.fatherStatus')} style={{ width: 150 }} value={oq.martyrStatus} onChange={(v) => setOq({ ...oq, martyrStatus: v, page: 1 })}
+                  options={(['MARTYR', 'PRISONER', 'MISSING'] as const).map((s) => ({ value: s, label: t(`enums.personStatus.${s}`) }))} />
+                <Select allowClear placeholder={t('orphans.motherStatus')} style={{ width: 150 }} value={oq.motherStatus} onChange={(v) => setOq({ ...oq, motherStatus: v, page: 1 })}
+                  options={(['WIDOW', 'REMARRIED', 'DECEASED'] as const).map((s) => ({ value: s, label: t(`enums.wifeStatus.${s}`) }))} />
+                <Button icon={<ClearOutlined />} onClick={() => setOq({ page: 1, pageSize: oq.pageSize })}>{t('common.reset')}</Button>
               </Space>
               <Table<OrphanRow>
                 rowKey="id"

@@ -60,10 +60,28 @@ export class UsersService implements OnApplicationBootstrap {
     return {
       id: u.id,
       username: u.username,
+      code: u.code ?? null,
       fullName: u.fullName,
       isAdmin: u.isAdmin,
-      permissions: (u.permissions ?? {}) as PermissionMap,
+      // الصلاحيات القديمة ("export") بتتحوّل لـ Excel + PDF
+      permissions: sanitizePermissions(u.permissions),
     };
+  }
+
+  /** رمز الموظف: حروف إنجليزية وأرقام، بدون تكرار (حتى مع الموظفين المحذوفين) */
+  private async checkCode(code: string | undefined | null, exceptId?: string): Promise<string | null> {
+    const c = code?.trim().toUpperCase() || null;
+    if (!c) return null;
+    const other = await this.repo.findOne({ code: c }, undefined, true);
+    if (other && other.id !== exceptId) throw new ConflictException('errors.duplicateCode');
+    return c;
+  }
+
+  /** للتحقق المباشر من الواجهة وانت بتكتب الرمز */
+  async isCodeTaken(code: string, exceptId?: string) {
+    const c = code.trim().toUpperCase();
+    const other = await this.repo.findOne({ code: c }, undefined, true);
+    return { taken: !!other && other.id !== exceptId, owner: other && other.id !== exceptId ? other.fullName : null };
   }
 
   /** يرجع المستخدم إذا البيانات صحيحة، وإلا null */
@@ -83,6 +101,7 @@ export class UsersService implements OnApplicationBootstrap {
       where.OR = [
         { username: { contains: q.q, mode: 'insensitive' } },
         { fullName: { contains: q.q, mode: 'insensitive' } },
+        { code: { contains: q.q, mode: 'insensitive' } },
       ];
     }
     const res = await this.repo.findPaged({
@@ -108,8 +127,11 @@ export class UsersService implements OnApplicationBootstrap {
     const username = dto.username.trim().toLowerCase();
     if (await this.repo.findOne({ username }, undefined, true))
       throw new ConflictException('errors.duplicateUsername');
+    const code = await this.checkCode(dto.code);
+    if (!code && !dto.isAdmin) throw new BadRequestException('errors.codeRequired');
     const u = await this.repo.create({
       username,
+      code,
       fullName: dto.fullName.trim(),
       passwordHash: await bcrypt.hash(dto.password, 12),
       isAdmin: !!dto.isAdmin,
@@ -137,6 +159,10 @@ export class UsersService implements OnApplicationBootstrap {
       if (await this.repo.findOne({ username }, undefined, true))
         throw new ConflictException('errors.duplicateUsername');
       data.username = username;
+    }
+    if (dto.code !== undefined) {
+      data.code = await this.checkCode(dto.code, id);
+      if (!data.code && !(dto.isAdmin ?? before.isAdmin)) throw new BadRequestException('errors.codeRequired');
     }
     if (dto.fullName !== undefined) data.fullName = dto.fullName.trim();
     if (dto.isAdmin !== undefined) data.isAdmin = dto.isAdmin;

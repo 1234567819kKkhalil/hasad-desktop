@@ -26,7 +26,7 @@ export class StatsRepository {
       SELECT
         (SELECT count(*) FROM martyrs WHERE "deletedAt" IS NULL) AS martyrs,
         (SELECT count(*) FROM martyrs WHERE "deletedAt" IS NULL ${this.created(r)}) AS "martyrsInRange",
-        (SELECT count(*) FROM wives w JOIN martyrs m ON m.id = w."martyrId" WHERE w."deletedAt" IS NULL AND m."deletedAt" IS NULL AND w."isRemarried" = false) AS widows,
+        (SELECT count(*) FROM wives w JOIN martyrs m ON m.id = w."martyrId" WHERE w."deletedAt" IS NULL AND m."deletedAt" IS NULL AND w."status" = 'WIDOW') AS widows,
         (SELECT count(*) FROM children c JOIN martyrs m ON m.id = c."martyrId" WHERE c."deletedAt" IS NULL AND m."deletedAt" IS NULL) AS orphans,
         (SELECT count(*) FROM benefits b JOIN martyrs m ON m.id = b."martyrId" WHERE b."deletedAt" IS NULL AND m."deletedAt" IS NULL) AS benefits,
         (SELECT count(*) FROM benefits b JOIN martyrs m ON m.id = b."martyrId" WHERE b."deletedAt" IS NULL AND m."deletedAt" IS NULL ${this.created(r, 'b."date"')}) AS "benefitsInRange",

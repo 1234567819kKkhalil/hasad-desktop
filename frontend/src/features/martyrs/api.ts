@@ -16,6 +16,16 @@ export interface MartyrFilters {
   page?: number
   pageSize?: number
   deleted?: string
+  personStatus?: string
+  incomeSource?: string
+  housingType?: string
+  housingOwnership?: string
+  employer?: string
+  address?: string
+  hasGuardian?: string
+  hasWallet?: string
+  hasPhoto?: string
+  hasWives?: string
 }
 
 export function useMartyrs(f: MartyrFilters, path = '/martyrs') {

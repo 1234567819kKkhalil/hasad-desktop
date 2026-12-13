@@ -23,6 +23,13 @@ export class UsersController {
     return this.users.templates();
   }
 
+  /** هل الرمز مستخدم لموظف ثاني؟ (للتنبيه وانت بتكتب) */
+  @Get('check-code/:code')
+  @RequirePermission('users', 'view')
+  checkCode(@Param('code') code: string, @Query('except') except?: string) {
+    return this.users.isCodeTaken(code, except || undefined);
+  }
+
   @Get(':id')
   @RequirePermission('users', 'view')
   get(@Param('id', ParseUUIDPipe) id: string) {

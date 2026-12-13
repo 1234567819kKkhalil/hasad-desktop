@@ -31,6 +31,7 @@ const L = {
     BIRTH_CERT: { ar: 'شهادة ميلاد', en: 'Birth certificate' },
     WIFE_ID: { ar: 'هوية الزوجة', en: 'Wife ID' },
     PHOTO: { ar: 'صورة الشهيد', en: 'Martyr photo' },
+    CHILD_PHOTO: { ar: 'صورة اليتيم', en: 'Orphan photo' },
     BIOGRAPHY: { ar: 'سيرة الشهيد', en: 'Biography' },
     OTHER: { ar: 'مستند آخر', en: 'Other document' },
   },
@@ -50,6 +51,16 @@ const L = {
     CONCRETE: { ar: 'باطون', en: 'Concrete' },
     ZINC: { ar: 'زينكو', en: 'Zinc' },
     TENT: { ar: 'خيمة', en: 'Tent' },
+  },
+  wifeStatus: {
+    WIDOW: { ar: 'أرملة', en: 'Widow' },
+    REMARRIED: { ar: 'تزوجت', en: 'Remarried' },
+    DECEASED: { ar: 'متوفاة', en: 'Deceased' },
+  },
+  visitStatus: {
+    PLANNED: { ar: 'مجدولة', en: 'Planned' },
+    DONE: { ar: 'تمت', en: 'Done' },
+    CANCELLED: { ar: 'ألغيت', en: 'Cancelled' },
   },
   housingOwnership: {
     OWNED: { ar: 'ملك', en: 'Owned' },

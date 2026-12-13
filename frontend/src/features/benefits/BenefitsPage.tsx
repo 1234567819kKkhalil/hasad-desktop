@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Button, Card, Col, DatePicker, Dropdown, Input, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { EditOutlined, FileExcelOutlined, GiftOutlined, PrinterOutlined, TeamOutlined, UnorderedListOutlined, FilePdfOutlined } from '@ant-design/icons'
+import { Button, Card, Col, DatePicker, Dropdown, Input, InputNumber, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { EditOutlined, FileExcelOutlined, GiftOutlined, PrinterOutlined, TeamOutlined, UnorderedListOutlined, FilePdfOutlined, FileWordOutlined, ClearOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api, download, openFile, write } from '../../core/api/client'
@@ -25,6 +25,12 @@ interface Filters {
   from?: string
   to?: string
   batchId?: string
+  kind?: 'cash' | 'inkind'
+  currency?: string
+  minAmount?: number
+  maxAmount?: number
+  classification?: string
+  personStatus?: string
   page?: number
   pageSize?: number
 }
@@ -123,6 +129,31 @@ export default function BenefitsPage() {
                     <Col xs={24} md={8}>
                       <DatePicker.RangePicker style={{ width: '100%' }} onChange={(v) => set({ from: toIsoDate(v?.[0]), to: toIsoDate(v?.[1]) })} />
                     </Col>
+                    <Col xs={12} md={4}>
+                      <Select allowClear style={{ width: '100%' }} placeholder={t('benefits.kind')} value={f.kind} onChange={(v) => set({ kind: v })}
+                        options={[{ value: 'cash', label: t('benefits.kindCash') }, { value: 'inkind', label: t('benefits.kindInKind') }]} />
+                    </Col>
+                    <Col xs={12} md={3}>
+                      <Select allowClear style={{ width: '100%' }} placeholder={t('benefits.currency')} value={f.currency} onChange={(v) => set({ currency: v })}
+                        options={['ILS', 'USD', 'JOD', 'EUR'].map((c) => ({ value: c, label: c }))} />
+                    </Col>
+                    <Col xs={24} md={5}>
+                      <Space.Compact style={{ width: '100%' }}>
+                        <InputNumber min={0} style={{ width: '50%' }} placeholder={t('benefits.minAmount')} value={f.minAmount} onChange={(v) => set({ minAmount: v ?? undefined })} />
+                        <InputNumber min={0} style={{ width: '50%' }} placeholder={t('benefits.maxAmount')} value={f.maxAmount} onChange={(v) => set({ maxAmount: v ?? undefined })} />
+                      </Space.Compact>
+                    </Col>
+                    <Col xs={12} md={4}>
+                      <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.classification')} value={f.classification} onChange={(v) => set({ classification: v })}
+                        options={(['NEEDY', 'MEDIUM', 'GOOD', 'EXCELLENT'] as const).map((c) => ({ value: c, label: t(`enums.classification.${c}`) }))} />
+                    </Col>
+                    <Col xs={12} md={4}>
+                      <Select allowClear style={{ width: '100%' }} placeholder={t('martyrs.personStatus')} value={f.personStatus} onChange={(v) => set({ personStatus: v })}
+                        options={(['MARTYR', 'PRISONER', 'MISSING'] as const).map((c) => ({ value: c, label: t(`enums.personStatus.${c}`) }))} />
+                    </Col>
+                    <Col xs={12} md={4}>
+                      <Button block icon={<ClearOutlined />} onClick={() => setF({ page: 1, pageSize: f.pageSize })}>{t('common.reset')}</Button>
+                    </Col>
                     {f.batchId && <Col><Tag closable color="gold" onClose={() => set({ batchId: undefined })}>{t('benefits.batches')}: {f.batchId.slice(0, 8)}</Tag></Col>}
                   </Row>
                 </Card>
@@ -182,9 +213,14 @@ export default function BenefitsPage() {
                           {can('benefits', 'export') && (
                             <Dropdown menu={{
                               items: [
-                                { key: 'p', icon: <PrinterOutlined />, label: t('common.print'), onClick: () => void openFile('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'pdf' }) },
-                                { key: 'pdf', icon: <FilePdfOutlined />, label: t('common.pdf'), onClick: () => void download('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'pdf' }) },
-                                { key: 'x', icon: <FileExcelOutlined />, label: t('common.excel'), onClick: () => void download('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'xlsx' }) },
+                                ...(can('benefits', 'pdf') ? [
+                                  { key: 'p', icon: <PrinterOutlined />, label: t('common.print'), onClick: () => void openFile('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'pdf' }) },
+                                  { key: 'pdf', icon: <FilePdfOutlined />, label: t('common.pdf'), onClick: () => void download('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'pdf' }) },
+                                  { key: 'doc', icon: <FileWordOutlined />, label: t('common.word'), onClick: () => void download('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'doc' }) },
+                                ] : []),
+                                ...(can('benefits', 'excel') ? [
+                                  { key: 'x', icon: <FileExcelOutlined />, label: t('common.excel'), onClick: () => void download('/benefits/export', { batchId: b.batchId, signature: 'true', format: 'xlsx' }) },
+                                ] : []),
                               ],
                             }}>
                               <Button size="small" type="primary" icon={<PrinterOutlined />}>{t('benefits.signatureSheet')}</Button>

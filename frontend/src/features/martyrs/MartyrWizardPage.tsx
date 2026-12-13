@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  Alert, Button, Card, Col, DatePicker, Descriptions, Divider, Empty, Form, Input, Radio, Row, Select, Skeleton, Space, Steps, Switch, Tag, Typography,
+  Alert, Button, Card, Col, DatePicker, Descriptions, Divider, Empty, Form, Input, Radio, Row, Select, Skeleton, Space, Steps, Tag, Typography,
 } from 'antd'
 import {
   CheckOutlined, DeleteOutlined, IdcardOutlined, ManOutlined, PlusOutlined, SaveOutlined, TeamOutlined, UserOutlined, WalletOutlined, WomanOutlined, FileProtectOutlined, AuditOutlined,
@@ -15,11 +15,12 @@ import { PageHeader, ClassificationTag } from '../../core/components/ui'
 import { isQueued, uploadFile, write } from '../../core/api/client'
 import { useSaveFeedback } from '../../core/hooks/useSaveFeedback'
 import { ageOf, fmtDate, toDayjs, toIsoDate } from '../../core/utils/format'
-import type { Classification, HousingOwnership, HousingType, IncomeSource, MaritalStatus, MartyrFile, PersonStatus } from '../../core/types'
+import type { Classification, HousingOwnership, HousingType, IncomeSource, MaritalStatus, MartyrFile, PersonStatus, WifeStatus } from '../../core/types'
+import { WifeStatusFields } from '../widows/WifeStatusFields'
 import type { PendingOther } from './DocumentsPanel'
 import { PhotoPicker } from './PhotoPicker'
 
-interface WifeForm { id: string; fullName: string; nationalId?: string; birthDate?: Dayjs | null; phone?: string; walletNumber?: string; isRemarried?: boolean }
+interface WifeForm { id: string; fullName: string; nationalId?: string; phone?: string; walletNumber?: string; status?: WifeStatus; remarriedAt?: Dayjs | null; deathDate?: Dayjs | null }
 interface ChildForm { id: string; fullName: string; nationalId?: string; birthDate?: Dayjs | null; gender: 'MALE' | 'FEMALE'; motherId?: string }
 interface FormValues {
   id: string
@@ -76,7 +77,7 @@ function fromFile(f: MartyrFile): FormValues {
     rank: f.rank ?? undefined,
     housingType: f.housingType ?? undefined,
     housingOwnership: f.housingOwnership ?? undefined,
-    wives: f.wives.map((w) => ({ id: w.id, fullName: w.fullName, nationalId: w.nationalId ?? undefined, birthDate: toDayjs(w.birthDate), phone: w.phone ?? undefined, walletNumber: w.walletNumber ?? undefined, isRemarried: w.isRemarried })),
+    wives: f.wives.map((w) => ({ id: w.id, fullName: w.fullName, nationalId: w.nationalId ?? undefined, phone: w.phone ?? undefined, walletNumber: w.walletNumber ?? undefined, status: w.status ?? (w.isRemarried ? 'REMARRIED' : 'WIDOW'), remarriedAt: toDayjs(w.remarriedAt), deathDate: toDayjs(w.deathDate) })),
     children: f.children.map((c) => ({ id: c.id, fullName: c.fullName, nationalId: c.nationalId ?? undefined, birthDate: toDayjs(c.birthDate), gender: c.gender, motherId: c.motherId ?? undefined })),
     guardianName: f.guardianName ?? undefined,
     guardianRelation: f.guardianRelation ?? undefined,
@@ -118,7 +119,7 @@ function toPayload(v: FormValues, clientUpdatedAt?: string) {
     jawwalPay: s(v.jawwalPay),
     bankName: s(v.bankName),
     bankAccount: s(v.bankAccount),
-    wives: (v.wives ?? []).map((w) => ({ id: w.id, fullName: w.fullName.trim(), nationalId: s(w.nationalId), birthDate: toIsoDate(w.birthDate), phone: s(w.phone), walletNumber: s(w.walletNumber), isRemarried: !!w.isRemarried })),
+    wives: (v.wives ?? []).map((w) => ({ id: w.id, fullName: w.fullName.trim(), nationalId: s(w.nationalId), phone: s(w.phone), walletNumber: s(w.walletNumber), status: w.status ?? 'WIDOW', remarriedAt: w.status === 'REMARRIED' ? toIsoDate(w.remarriedAt) : undefined, deathDate: w.status === 'DECEASED' ? toIsoDate(w.deathDate) : undefined })),
     children: (v.children ?? []).map((c) => ({ id: c.id, fullName: c.fullName.trim(), nationalId: s(c.nationalId), birthDate: toIsoDate(c.birthDate), gender: c.gender, motherId: c.motherId || undefined })),
     ...(clientUpdatedAt ? { clientUpdatedAt } : {}),
   }
@@ -183,7 +184,7 @@ export default function MartyrWizardPage() {
       const fields: (string | number)[][] = []
       ;(list ?? []).forEach((_, idx) => {
         const base = names[0] as string
-        ;(i === 1 ? ['fullName', 'nationalId', 'phone'] : ['fullName', 'nationalId', 'gender']).forEach((k) => fields.push([base, idx, k]))
+        ;(i === 1 ? ['fullName', 'nationalId', 'phone', 'remarriedAt', 'deathDate'] : ['fullName', 'nationalId', 'gender']).forEach((k) => fields.push([base, idx, k]))
       })
       await form.validateFields(fields as never)
     } else if (names.length) await form.validateFields(names as never)
@@ -369,11 +370,10 @@ export default function MartyrWizardPage() {
                         <Row gutter={12}>
                           <Col xs={24} md={14}><Form.Item name={[f.name, 'fullName']} label={t('martyrs.wifeName')} rules={[req]}><Input /></Form.Item></Col>
                           <Col xs={24} md={10}><Form.Item name={[f.name, 'nationalId']} label={t('martyrs.wifeId')} rules={[idRule]}><Input maxLength={9} inputMode="numeric" /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name={[f.name, 'birthDate']} label={t('common.birthDate')}><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
                           <Col xs={24} md={12}><Form.Item name={[f.name, 'phone']} label={t('common.phone')} rules={[phoneRule]}><Input inputMode="tel" /></Form.Item></Col>
                           <Col xs={24} md={12}><Form.Item name={[f.name, 'walletNumber']} label={t('widows.wallet')}><Input /></Form.Item></Col>
-                          <Col xs={24} md={12}><Form.Item name={[f.name, 'isRemarried']} label={t('martyrs.remarried')} valuePropName="checked"><Switch /></Form.Item></Col>
                         </Row>
+                        <WifeStatusFields name={[f.name]} watch={['wives', f.name]} />
                       </Card>
                     </Col>
                   ))}

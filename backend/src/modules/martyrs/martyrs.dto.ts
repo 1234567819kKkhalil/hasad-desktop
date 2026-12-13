@@ -20,6 +20,7 @@ import { ListQueryDto } from '../../common/dto/list-query.dto.js';
 export const MARITAL = ['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWER'] as const;
 export const CLASSIFICATION = ['NEEDY', 'MEDIUM', 'GOOD', 'EXCELLENT'] as const;
 export const PERSON_STATUS = ['MARTYR', 'PRISONER', 'MISSING'] as const;
+export const WIFE_STATUS = ['WIDOW', 'REMARRIED', 'DECEASED'] as const;
 export const INCOME_SOURCE = ['UNEMPLOYED', 'FULL_TIME', 'GOVERNMENT', 'PRIVATE', 'OTHER'] as const;
 export const HOUSING_TYPE = ['CONCRETE', 'ZINC', 'TENT'] as const;
 export const HOUSING_OWNERSHIP = ['OWNED', 'RENTED', 'CAMP'] as const;
@@ -34,7 +35,21 @@ export class WifeDto {
   @ApiPropertyOptional() @IsOptional() @Matches(PHONE) phone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) walletNumber?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isRemarried?: boolean;
+  @ApiPropertyOptional({ enum: WIFE_STATUS }) @IsOptional() @IsEnum(WIFE_STATUS) status?: (typeof WIFE_STATUS)[number];
+  @ApiPropertyOptional() @IsOptional() @IsDateString() remarriedAt?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() deathDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) notes?: string;
+}
+
+/** حالة الزوجة: أرملة / تزوجت (مع تاريخ الزواج) / متوفاة (مع تاريخ الوفاة) */
+export function wifeStatusData(w: { status?: string; isRemarried?: boolean; remarriedAt?: string; deathDate?: string }) {
+  const status = (w.status ?? (w.isRemarried ? 'REMARRIED' : 'WIDOW')) as (typeof WIFE_STATUS)[number];
+  return {
+    status,
+    isRemarried: status === 'REMARRIED',
+    remarriedAt: status === 'REMARRIED' && w.remarriedAt ? new Date(w.remarriedAt) : null,
+    deathDate: status === 'DECEASED' && w.deathDate ? new Date(w.deathDate) : null,
+  };
 }
 
 export class ChildDto {
@@ -98,12 +113,23 @@ export class MartyrListQuery extends ListQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() martyrdomTo?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasChildren?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) deleted?: string;
+  // فلترة مفصّلة
+  @ApiPropertyOptional({ enum: PERSON_STATUS }) @IsOptional() @IsEnum(PERSON_STATUS) personStatus?: string;
+  @ApiPropertyOptional({ enum: INCOME_SOURCE }) @IsOptional() @IsEnum(INCOME_SOURCE) incomeSource?: string;
+  @ApiPropertyOptional({ enum: HOUSING_TYPE }) @IsOptional() @IsEnum(HOUSING_TYPE) housingType?: string;
+  @ApiPropertyOptional({ enum: HOUSING_OWNERSHIP }) @IsOptional() @IsEnum(HOUSING_OWNERSHIP) housingOwnership?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(150) employer?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(150) address?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasGuardian?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasWallet?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasPhoto?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) hasWives?: string;
   @ApiPropertyOptional({ enum: ['createdAt', 'fullName', 'martyrdomDate', 'fileNumber'] })
   @IsOptional() @IsIn(['createdAt', 'fullName', 'martyrdomDate', 'fileNumber']) sort?: string;
   @ApiPropertyOptional({ enum: ['asc', 'desc'] }) @IsOptional() @IsIn(['asc', 'desc']) order?: 'asc' | 'desc';
 }
 
-export const DOC_KINDS = ['DEATH_CERT', 'MARTYR_ID', 'GUARDIAN_ID', 'BIRTH_CERT', 'WIFE_ID', 'PHOTO', 'BIOGRAPHY', 'OTHER'] as const;
+export const DOC_KINDS = ['DEATH_CERT', 'MARTYR_ID', 'GUARDIAN_ID', 'BIRTH_CERT', 'WIFE_ID', 'PHOTO', 'CHILD_PHOTO', 'BIOGRAPHY', 'OTHER'] as const;
 
 export class UploadDocumentDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() id?: string;

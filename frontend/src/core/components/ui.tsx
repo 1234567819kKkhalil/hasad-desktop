@@ -83,10 +83,13 @@ export function ExportButtons({
   return (
     <Dropdown
       menu={{
+        // كل موظف بيشوف بس أنواع التصدير المسموحة إله
         items: [
-          { key: 'xlsx', icon: <FileExcelOutlined style={{ color: '#1d6f42' }} />, label: t('common.excel'), onClick: () => run('xlsx') },
-          { key: 'pdf', icon: <FilePdfOutlined style={{ color: '#b5473a' }} />, label: t('common.pdf'), onClick: () => run('pdf') },
-          { key: 'doc', icon: <FileWordOutlined style={{ color: '#2b579a' }} />, label: t('common.word'), onClick: () => run('doc') },
+          ...(can(section, 'excel') ? [{ key: 'xlsx', icon: <FileExcelOutlined style={{ color: '#1d6f42' }} />, label: t('common.excel'), onClick: () => run('xlsx') }] : []),
+          ...(can(section, 'pdf') ? [
+            { key: 'pdf', icon: <FilePdfOutlined style={{ color: '#b5473a' }} />, label: t('common.pdf'), onClick: () => run('pdf') },
+            { key: 'doc', icon: <FileWordOutlined style={{ color: '#2b579a' }} />, label: t('common.word'), onClick: () => run('doc') },
+          ] : []),
         ],
       }}
     >

@@ -3,15 +3,14 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Segmented, Space, Tooltip, Typography } from 'antd'
 import {
   AlertOutlined, AppstoreOutlined, AuditOutlined, BellOutlined, CloudServerOutlined, DashboardOutlined,
-  GiftOutlined, HeartOutlined, InboxOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined,
-  SettingOutlined, SunOutlined, TeamOutlined, UserAddOutlined, UserOutlined, UsergroupAddOutlined, IdcardOutlined,
+  GiftOutlined, InboxOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined,
+  SettingOutlined, SunOutlined, TeamOutlined, UserAddOutlined, UserOutlined, UsergroupAddOutlined, IdcardOutlined, WomanOutlined, CalendarOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/AuthContext'
 import { usePrefs } from '../../app/Providers'
 import { api } from '../api/client'
-import { OfflineBanner, SyncIndicator } from './SyncIndicator'
 import { MartyrSelect } from '../components/MartyrSelect'
 import type { Section } from '../types'
 
@@ -51,10 +50,11 @@ export function AppLayout() {
         it('/martyrs', <IdcardOutlined />, t('nav.martyrs'), 'martyrs'),
         it('/martyrs/new', <UserAddOutlined />, t('nav.addMartyr'), 'martyrs', 'create'),
         it('/orphans', <TeamOutlined />, t('nav.orphans'), 'orphans'),
-        it('/widows', <HeartOutlined />, t('nav.widows'), 'widows'),
+        it('/widows', <WomanOutlined />, t('nav.widows'), 'widows'),
       ]),
       group(t('nav.groupAid'), [
         it('/benefits', <GiftOutlined />, t('nav.benefits'), 'benefits'),
+        it('/visits', <CalendarOutlined />, t('nav.visits'), 'visits'),
         it('/lookups', <AppstoreOutlined />, t('nav.lookups'), 'lookups'),
       ]),
       group(t('nav.groupAdmin'), [
@@ -69,7 +69,7 @@ export function AppLayout() {
   const selected = useMemo(() => {
     const p = loc.pathname
     if (p === '/martyrs/new') return '/martyrs/new'
-    const keys = ['/alerts', '/martyrs', '/orphans', '/widows', '/benefits', '/lookups', '/users', '/audit', '/archive', '/backups']
+    const keys = ['/alerts', '/martyrs', '/orphans', '/widows', '/benefits', '/visits', '/lookups', '/users', '/audit', '/archive', '/backups']
     return keys.find((k) => p.startsWith(k)) ?? '/'
   }, [loc.pathname])
 
@@ -115,7 +115,6 @@ export function AppLayout() {
         </Drawer>
       )}
       <Layout>
-        <OfflineBanner />
         <Header className="h-header">
           <Button
             type="text"
@@ -133,7 +132,6 @@ export function AppLayout() {
           )}
           <div style={{ flex: 1 }} />
           <Space size={4}>
-            <SyncIndicator />
             {can('alerts') && (
               <Tooltip title={t('nav.alerts')}>
                 <Badge count={alerts.data?.total ?? 0} size="small" overflowCount={99} offset={[-4, 4]}>

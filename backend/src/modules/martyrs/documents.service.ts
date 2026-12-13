@@ -24,6 +24,7 @@ export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/hei
 /** أنواع مسموحة لكل ورقة: الصورة صور بس، والسيرة PDF أو Word */
 const KIND_MIME: Record<string, string[]> = {
   PHOTO: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
+  CHILD_PHOTO: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
   BIOGRAPHY: ['application/pdf', ...WORD_MIME],
 };
 

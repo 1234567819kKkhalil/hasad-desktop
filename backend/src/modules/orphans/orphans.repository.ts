@@ -26,6 +26,16 @@ export class OrphansRepository extends BaseRepository<Child> {
     });
   }
 
+  /** أرقام الأيتام اللي إلهم ورقة من نوع معيّن (شهادة ميلاد أو صورة) */
+  async childIdsWithDocument(kind: 'BIRTH_CERT' | 'CHILD_PHOTO'): Promise<string[]> {
+    const rows = await this.prisma.document.findMany({
+      where: { kind, deletedAt: null, ownerId: { not: null } },
+      select: { ownerId: true },
+      distinct: ['ownerId'],
+    });
+    return rows.map((r) => r.ownerId!);
+  }
+
   countFamiliesWithOrphans() {
     return this.prisma.martyr.count({
       where: { deletedAt: null, children: { some: { deletedAt: null } } },

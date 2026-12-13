@@ -44,6 +44,7 @@ const IMAGES = 'image/jpeg,image/png,image/webp,image/heic'
 const WORD = '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 const ACCEPT: Partial<Record<DocKind, string>> = {
   PHOTO: IMAGES,
+  CHILD_PHOTO: IMAGES,
   BIOGRAPHY: `application/pdf,${WORD}`,
 }
 const DEFAULT_ACCEPT = `${IMAGES},application/pdf`
@@ -252,7 +253,10 @@ export function buildSlots(
     { kind: 'MARTYR_ID', title: t('enums.doc.MARTYR_ID'), required: true },
   ]
   if (opts.guardianName) slots.push({ kind: 'GUARDIAN_ID', title: t('enums.doc.GUARDIAN_ID'), subtitle: opts.guardianName, required: true })
-  for (const c of opts.children) slots.push({ kind: 'BIRTH_CERT', ownerId: c.id, title: t('enums.doc.BIRTH_CERT'), subtitle: c.fullName, required: true })
+  for (const c of opts.children) {
+    slots.push({ kind: 'BIRTH_CERT', ownerId: c.id, title: t('enums.doc.BIRTH_CERT'), subtitle: c.fullName, required: true })
+    slots.push({ kind: 'CHILD_PHOTO', ownerId: c.id, title: t('enums.doc.CHILD_PHOTO'), subtitle: c.fullName })
+  }
   for (const w of opts.wives) slots.push({ kind: 'WIFE_ID', ownerId: w.id, title: t('enums.doc.WIFE_ID'), subtitle: w.fullName })
   return slots
 }

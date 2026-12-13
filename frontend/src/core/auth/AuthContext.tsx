@@ -71,8 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const can = useCallback(
-    (section: Section, action: Action = 'view') =>
-      !!user && (user.isAdmin || !!user.permissions?.[section]?.includes(action)),
+    (section: Section, action: Action = 'view') => {
+      if (!user) return false
+      if (user.isAdmin) return true
+      const acts = (user.permissions?.[section] ?? []) as string[]
+      // export = أي نوع تصدير (Excel أو PDF/Word). الصلاحية القديمة "export" بتعطي الاثنين
+      if (action === 'export') return acts.includes('excel') || acts.includes('pdf') || acts.includes('export')
+      if (action === 'excel' || action === 'pdf') return acts.includes(action) || acts.includes('export')
+      return acts.includes(action)
+    },
     [user],
   )
 

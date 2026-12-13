@@ -6,7 +6,9 @@ import { ExportService, type ExportFormat } from '../export/export.service.js';
 import type { RequestMeta } from '../../common/auth/decorators.js';
 import { normalizeArabic } from '../../common/utils/arabic.js';
 import { fmtDate, toDate } from '../../common/utils/dates.js';
+import { label } from '../../common/i18n/labels.js';
 import type { SaveWidowDto, WidowListQuery } from './widows.dto.js';
+import { wifeStatusData } from '../martyrs/martyrs.dto.js';
 
 @Injectable()
 export class WidowsService {
@@ -19,7 +21,13 @@ export class WidowsService {
 
   private where(q: WidowListQuery) {
     const where: Record<string, unknown> = { martyr: { deletedAt: null } };
-    if (q.includeRemarried !== 'true') where.isRemarried = false;
+    // افتراضياً: الأرامل بس. وبتقدر تفلتر على الحالة (أرملة / تزوجت / متوفاة) أو تعرض الكل
+    if (q.status) where.status = q.status;
+    else if (q.includeRemarried !== 'true') where.status = 'WIDOW';
+    if (q.hasPhone === 'true') where.phone = { not: null };
+    if (q.hasPhone === 'false') where.phone = null;
+    if (q.hasChildren === 'true') where.children = { some: { deletedAt: null } };
+    if (q.hasChildren === 'false') where.children = { none: { deletedAt: null } };
     if (q.martyrId) where.martyrId = q.martyrId;
     if (q.hasWallet === 'true') where.walletNumber = { not: null };
     if (q.hasWallet === 'false') where.walletNumber = null;
@@ -38,12 +46,13 @@ export class WidowsService {
   }
 
   async summary() {
-    const [active, remarried, withWallet] = await Promise.all([
-      this.repo.count({ martyr: { deletedAt: null }, isRemarried: false }),
-      this.repo.count({ martyr: { deletedAt: null }, isRemarried: true }),
-      this.repo.count({ martyr: { deletedAt: null }, isRemarried: false, walletNumber: { not: null } }),
+    const [active, remarried, deceased, withWallet] = await Promise.all([
+      this.repo.count({ martyr: { deletedAt: null }, status: 'WIDOW' }),
+      this.repo.count({ martyr: { deletedAt: null }, status: 'REMARRIED' }),
+      this.repo.count({ martyr: { deletedAt: null }, status: 'DECEASED' }),
+      this.repo.count({ martyr: { deletedAt: null }, status: 'WIDOW', walletNumber: { not: null } }),
     ]);
-    return { total: active, remarried, withWallet };
+    return { total: active, remarried, deceased, withWallet };
   }
 
   list(q: WidowListQuery) {
@@ -71,7 +80,7 @@ export class WidowsService {
       nationalId: dto.nationalId || null,
       phone: dto.phone || null,
       walletNumber: dto.walletNumber || null,
-      isRemarried: !!dto.isRemarried,
+      ...wifeStatusData(dto),
       notes: dto.notes || null,
       ...(dto.birthDate !== undefined ? { birthDate: toDate(dto.birthDate) } : {}),
     };
@@ -112,6 +121,11 @@ export class WidowsService {
         martyrdomDate: fmtDate(w.martyr.martyrdomDate),
         phone: w.phone ?? '',
         wallet: w.walletNumber ?? '',
+        status: (() => {
+          const s = w as typeof w & { status?: string; remarriedAt?: Date | null; deathDate?: Date | null };
+          const d = s.status === 'REMARRIED' ? s.remarriedAt : s.status === 'DECEASED' ? s.deathDate : null;
+          return label('wifeStatus', s.status ?? 'WIDOW', lang) + (d ? ` (${fmtDate(d)})` : '');
+        })(),
         children: w._count.children,
       };
     });
@@ -124,6 +138,7 @@ export class WidowsService {
       { key: 'martyrdomDate', ar: 'تاريخ الاستشهاد', en: 'Martyrdom date', width: 13 },
       { key: 'phone', ar: 'رقم التواصل', en: 'Phone', width: 14 },
       { key: 'wallet', ar: 'رقم المحفظة', en: 'Wallet', width: 16 },
+      { key: 'status', ar: 'الحالة', en: 'Status', width: 16 },
       { key: 'children', ar: 'عدد الأبناء', en: 'Children', width: 9 },
     ], data, lang);
   }

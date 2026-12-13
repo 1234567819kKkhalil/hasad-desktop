@@ -18,6 +18,11 @@ export interface OrphanQuery {
   ageFrom?: string;
   ageTo?: string;
   martyrId?: string;
+  hasId?: string;
+  hasBirthCert?: string;
+  hasPhoto?: string;
+  martyrStatus?: string;
+  motherStatus?: string;
   page?: number;
   pageSize?: number;
   format?: ExportFormat;
@@ -105,7 +110,7 @@ export class OrphansService {
     return { ok: true };
   }
 
-  private where(q: OrphanQuery) {
+  private async where(q: OrphanQuery) {
     const where: Record<string, unknown> = { martyr: { deletedAt: null } };
     const search = nameOrIdFilter(q.q);
     if (search) Object.assign(where, search);
@@ -115,12 +120,23 @@ export class OrphansService {
     if (q.ageFrom) birth.lte = yearsAgo(Number(q.ageFrom));
     if (q.ageTo) birth.gt = yearsAgo(Number(q.ageTo) + 1);
     if (Object.keys(birth).length) where.birthDate = birth;
+    // فلترة مفصّلة
+    if (q.hasId === 'true') where.nationalId = { not: null };
+    if (q.hasId === 'false') where.nationalId = null;
+    if (q.martyrStatus) where.martyr = { deletedAt: null, personStatus: q.martyrStatus };
+    if (q.motherStatus) where.mother = { status: q.motherStatus };
+    for (const [flag, kind] of [[q.hasBirthCert, 'BIRTH_CERT'], [q.hasPhoto, 'CHILD_PHOTO']] as const) {
+      if (flag !== 'true' && flag !== 'false') continue;
+      const ids = await this.repo.childIdsWithDocument(kind);
+      const cond = flag === 'true' ? { id: { in: ids } } : { id: { notIn: ids } };
+      where.AND = [...((where.AND as unknown[]) ?? []), cond];
+    }
     return where;
   }
 
   async list(q: OrphanQuery) {
     const res = await this.repo.findPaged({
-      where: this.where(q),
+      where: await this.where(q),
       include: OrphansRepository.INCLUDE,
       orderBy: [{ martyr: { fullName: 'asc' } }, { birthDate: 'asc' }],
       page: q.page,
@@ -133,7 +149,7 @@ export class OrphansService {
   async export(q: OrphanQuery, format: ExportFormat, meta: RequestMeta) {
     const lang = meta.lang;
     const rows = await this.repo.findAll({
-      where: this.where(q),
+      where: await this.where(q),
       include: OrphansRepository.INCLUDE,
       orderBy: [{ martyr: { fullName: 'asc' } }, { birthDate: 'asc' }],
     });

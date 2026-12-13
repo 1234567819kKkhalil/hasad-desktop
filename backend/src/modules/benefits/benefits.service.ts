@@ -33,6 +33,14 @@ export class BenefitsService {
     if (q.donorId) where.donorId = q.donorId;
     if (q.batchId) where.batchId = q.batchId;
     if (q.recipientType) where.recipientType = q.recipientType;
+    // فلترة مفصّلة
+    if (q.currency) where.currency = q.currency;
+    if (q.minAmount !== undefined || q.maxAmount !== undefined)
+      where.amount = { ...(q.minAmount !== undefined ? { gte: q.minAmount } : {}), ...(q.maxAmount !== undefined ? { lte: q.maxAmount } : {}) };
+    if (q.kind === 'cash') where.benefitType = { isCash: true };
+    if (q.kind === 'inkind') where.benefitType = { isCash: false };
+    if (q.classification || q.personStatus)
+      where.martyr = { ...((where.martyr as object) ?? {}), ...(q.classification ? { classification: q.classification } : {}), ...(q.personStatus ? { personStatus: q.personStatus } : {}) };
     const range = dateRange(q.from, q.to);
     if (range) where.date = range;
     if (q.q?.trim()) {

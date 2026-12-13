@@ -11,7 +11,8 @@ import { cpSync, statfsSync } from 'node:fs'
 const here = dirname(fileURLToPath(import.meta.url))
 const appDir = join(here, 'app')
 
-if (!app.requestSingleInstanceLock()) app.quit()
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) app.quit()
 
 /**
  * مكان البيانات: مجلد ثابت برّا مجلد البرنامج، عشان إلغاء التثبيت أو التحديث ما يمسح البيانات.
@@ -256,6 +257,13 @@ async function boot() {
     await startServer(port)
     log('server ready on', port)
     await importSeedOnce(dir, cfg, port)
+    // كل مرة بيفتح البرنامج: بنمسح الذاكرة المؤقتة للواجهة عشان ما تضل نسخة قديمة بعد التحديث
+    try {
+      await win.webContents.session.clearStorageData({ storages: ['serviceworkers', 'cachestorage'] })
+      await win.webContents.session.clearCache()
+    } catch (e) {
+      log('cache clear failed', String(e))
+    }
     await win.loadURL(`http://127.0.0.1:${port}/`)
   } catch (e) {
     console.error(e)
@@ -272,7 +280,10 @@ app.on('second-instance', () => {
   }
 })
 
-app.whenReady().then(boot)
+app.whenReady().then(() => {
+  // نسخة ثانية من البرنامج مفتوحة: بنكتفي بإظهار الأولى
+  if (gotLock) return boot()
+})
 
 let stopping = false
 app.on('before-quit', async (e) => {
@@ -287,4 +298,8 @@ app.on('before-quit', async (e) => {
   app.quit()
 })
 
-app.on('window-all-closed', () => app.quit())
+app.on('window-all-closed', () => {
+  log('all windows closed')
+  app.quit()
+})
+app.on('render-process-gone', (_e, _wc, details) => log('renderer gone', details))
