@@ -11,12 +11,10 @@ import type { UploadDocumentDto } from './martyrs.dto.js';
 
 /** مجلد الملفات القديمة (قبل التخزين بقاعدة البيانات). أونلاين ما في مجلد. */
 export const UPLOAD_DIR = resolve(process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads'));
-if (!process.env.VERCEL) {
-  try {
-    mkdirSync(UPLOAD_DIR, { recursive: true });
-  } catch {
-    /* read-only FS */
-  }
+try {
+  mkdirSync(UPLOAD_DIR, { recursive: true });
+} catch {
+  /* read-only FS */
 }
 
 const WORD_MIME = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];

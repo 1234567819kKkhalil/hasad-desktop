@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { deriveKey, openJson, sealJson } from '../../common/utils/sealed-file.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestMeta } from '../../common/auth/decorators.js';
@@ -12,7 +11,7 @@ import type { RequestMeta } from '../../common/auth/decorators.js';
  * الدمج بيعتمد على أرقام السجلات (UUID): الجديد بينضاف، والأحدث بيحدّث، والأقدم بيتجاهل.
  */
 
-const MAGIC = Buffer.from('HSY1');
+const MAGIC = 'HSY1';
 
 type Row = Record<string, unknown> & { id: string; updatedAt?: string | Date };
 
@@ -47,31 +46,10 @@ export class SyncService {
     private readonly audit: AuditService,
   ) {}
 
-  private key(): Buffer {
-    const k = process.env.BACKUP_KEY;
-    if (!k || k.length < 32) throw new Error('BACKUP_KEY must be set');
-    return createHash('sha256').update(`sync:${k}`).digest();
-  }
-
-  private encrypt(data: Buffer): Buffer {
-    const iv = randomBytes(12);
-    const c = createCipheriv('aes-256-gcm', this.key(), iv);
-    const enc = Buffer.concat([c.update(data), c.final()]);
-    return Buffer.concat([MAGIC, iv, c.getAuthTag(), enc]);
-  }
-
   private decrypt(buf: Buffer): SyncPackage {
-    try {
-      if (!buf.subarray(0, 4).equals(MAGIC)) throw new Error('magic');
-      const d = createDecipheriv('aes-256-gcm', this.key(), buf.subarray(4, 16));
-      d.setAuthTag(buf.subarray(16, 32));
-      const plain = Buffer.concat([d.update(buf.subarray(32)), d.final()]);
-      const pkg = JSON.parse(gunzipSync(plain).toString('utf8')) as SyncPackage;
-      if (pkg.app !== 'hasad-sync' || !pkg.data) throw new Error('payload');
-      return pkg;
-    } catch {
-      throw new BadRequestException('errors.syncInvalid');
-    }
+    const pkg = openJson<SyncPackage>(MAGIC, deriveKey('sync'), buf);
+    if (!pkg || pkg.app !== 'hasad-sync' || !pkg.data) throw new BadRequestException('errors.syncInvalid');
+    return pkg;
   }
 
   /** آخر تصدير (عشان "الجديد من آخر مرة") وسجل العمليات */
@@ -132,7 +110,7 @@ export class SyncService {
       from: { code: meta.user.code ?? null, name: meta.user.fullName, host: hostname() },
       data,
     };
-    const buffer = this.encrypt(gzipSync(Buffer.from(JSON.stringify(pkg))));
+    const buffer = sealJson(MAGIC, deriveKey('sync'), pkg);
     const counts = Object.fromEntries(TABLES.map((k) => [k, data[k].length]));
     const stamp = packedAt.toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const fileName = `hasad-sync-${meta.user.code ?? meta.user.username}-${stamp}.hsy`;

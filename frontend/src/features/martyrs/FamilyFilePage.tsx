@@ -171,7 +171,7 @@ export default function FamilyFilePage() {
                       [t('common.birthDate'), fmtDate(f.birthDate)],
                       [t('martyrs.martyrdomDate'), fmtDate(f.martyrdomDate)],
                       [t('martyrs.maritalStatus'), t(`enums.marital.${f.maritalStatus}`)],
-                      [t('martyrs.classification'), <ClassificationTag value={f.classification} />],
+                      [t('martyrs.classification'), <ClassificationTag key="cls" value={f.classification} />],
                       [t('martyrs.address'), f.address],
                       [t('martyrs.personStatus'), t(`enums.personStatus.${f.personStatus ?? 'MARTYR'}`)],
                       [t('martyrs.incomeSource'), f.incomeSource && t(`enums.income.${f.incomeSource}`)],

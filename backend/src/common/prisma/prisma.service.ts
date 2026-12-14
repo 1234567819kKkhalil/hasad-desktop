@@ -18,7 +18,7 @@ export class PrismaService
 {
   constructor() {
     super({
-      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL!, max: process.env.VERCEL ? 3 : 10 }),
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL!, max: 10 }),
       // محتوى الملفات ثقيل: ما بنجيبه إلا لما نطلبه صراحة
       omit: { document: { data: true }, backupRecord: { data: true } },
     });

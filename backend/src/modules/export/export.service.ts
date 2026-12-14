@@ -258,12 +258,8 @@ export class ExportService implements OnModuleDestroy {
 
   // ───────────── PDF engine ─────────────
 
-  /** على Vercel بنستخدم Chromium المخصص للسيرفرات، وعلى الجهاز متصفح Edge/Chrome الموجود */
+  /** الـ PDF بينعمل بمتصفح Edge/Chrome الموجود على الجهاز (بدون إنترنت) */
   private async launchBrowser(): Promise<Browser> {
-    if (process.env.VERCEL) {
-      const chromium = (await import('@sparticuz/chromium' as string)).default;
-      return puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });
-    }
     const executablePath = BROWSER_CANDIDATES.find((p) => existsSync(p));
     if (!executablePath) throw new Error('No Chromium/Edge browser found for PDF export (set BROWSER_PATH)');
     return puppeteer.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

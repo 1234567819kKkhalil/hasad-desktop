@@ -13,7 +13,7 @@
 
 **القرار الحالي (مهم):**
 - **نسخة الدسكتوب فقط (ويندوز)، وتعمل بدون إنترنت نهائياً.** كل شيء على جهاز واحد: البرنامج + قاعدة البيانات + الملفات.
-- **النسخة الأونلاين (Vercel + Neon) ملغية.** الكود الخاص بها لسا موجود بالسيرفر (مثلاً `VERCEL` checks و `serverless.ts`)، بس ما في شغل عليها ولا ترفع.
+- **النسخة الأونلاين (Vercel + Neon) ملغية**، وكودها انشال من المشروع بالكامل (14/12/2026).
 - **مستخدم واحد/جهاز واحد.** ما في مزامنة بين الأجهزة. نقل البيانات بين الأجهزة يتم بالنسخة الاحتياطية (ملف `.hsd`) واسترجاعها.
 - الواجهة عربية (RTL) أساساً + إنجليزية.
 
@@ -95,6 +95,17 @@ npx electron-builder --win nsis --prepackaged release\win-unpacked   # يبني 
 - إذا طلع `spawn UNKNOWN` من electron-builder: أعد نفس الأمر مرة ثانية (غالباً مضاد الفيروسات بيقفل الملف لحظة).
 - الأيقونة: `node scripts\make-icon.mjs` (تستخدم Edge).
 
+### الاختبارات (لازم تنجح قبل أي ملف تثبيت)
+```powershell
+cd D:\projects\hasad\backend;  npm test            # اختبارات الوحدات (سريعة، بدون قاعدة)
+cd D:\projects\hasad\backend;  npm run test:e2e    # يبني السيرفر ويشغّل اختبارات التكامل
+cd D:\projects\hasad\frontend; npm test            # الترجمات (عربي = إنجليزي، وكل مفتاح مستخدم موجود) + أدوات التنسيق
+```
+- اختبارات التكامل بتعمل قاعدة **منفصلة** اسمها `hasad_test` على نفس Postgres المحلي (بتنمسح وبتنعمل من جديد كل مرة بكل الترحيلات)، وما بتلمس قاعدة التطوير. لتغيير مكانها: `TEST_DATABASE_URL`.
+- بتشغّل السيرفر المبني (`dist`) نفسه اللي بيدخل بملف التثبيت.
+- الملفات: `backend/test/*.e2e-spec.ts` (الدخول، الموظفين والصلاحيات، ملفات الأسر والأوراق والتصدير، الاستفادات والزيارات والأرامل والأيتام والإحصائيات، النقل بالفلاشة، النسخ الاحتياطي والاسترجاع) و `backend/src/**/*.spec.ts` (الصلاحيات، البحث العربي، التواريخ، التشفير وتوافق الملفات القديمة).
+- وقت كتابة هالملف: 26 وحدة + 48 تكامل + 7 واجهة، كلها ناجحة.
+
 ### تجربة النسخة المبنية بدون ما تلمس بيانات المالك
 ```powershell
 $env:HASAD_DATA='D:\.tmp\hasad-test'      # مجلد بيانات منفصل للتجربة
@@ -135,7 +146,7 @@ Start-Process D:\projects\hasad\desktop\release\win-unpacked\Hasad.exe
 | الاستفادات: فردي، توزيع جماعي، دفعات، كشف توقيع، حذف دفعة | `modules/benefits` | `features/benefits` |
 | **جدول الزيارات** (قائمة + تقويم، حالات: مجدولة/تمت/ألغيت، متأخرة، تصدير) | `modules/visits` | `features/visits/VisitsPage.tsx` + تبويب بملف الأسرة |
 | فلترة مفصّلة بكل قسم | `buildWhere` بكل service | الشهداء (فلترة متقدمة)، الأيتام، الأرامل، الاستفادات، الزيارات |
-| الإحصائيات والرسوم | `modules/stats` | `features/dashboard` |
+| الإحصائيات: رسمة وحدة بأزرار لاختيار الموضوع (حسب طلب المالك) | `modules/stats` | `features/dashboard` |
 | التنبيهات (أوراق ناقصة، أيتام قرب 18، أسر بدون استفادة، تكرار هوية/اسم، النسخ الاحتياطي) | `modules/alerts` | `features/alerts` |
 | الموظفين: **رمز خاص لكل موظف** (مثل R100، بدون تكرار، تحقق مباشر) + مصفوفة صلاحيات وقوالب | `modules/users` | `features/users/UsersPage.tsx` |
 | الصلاحيات: لكل قسم view/create/update/delete/**excel**/**pdf** (PDF يشمل Word) | `common/auth/permissions.ts`, `auth.guard.ts` | `AuthContext.can()`، `ExportButtons` |
@@ -144,6 +155,8 @@ Start-Process D:\projects\hasad\desktop\release\win-unpacked\Hasad.exe
 | سجل التدقيق (مين، شو، متى، قبل/بعد) | `modules/audit` | `features/audit` |
 | الأرشيف والاسترجاع | soft delete بالـ BaseRepository | `features/archive` |
 | النسخ الاحتياطي: يومي تلقائي، يدوي، تنزيل، استرجاع من نسخة أو ملف | `modules/backups` | `features/backups` |
+| **نقل البيانات بالفلاشة** بين أجهزة بدون نت: الموظف يصدّر (الجديد من آخر مرة أو الكل مع الصور) ملف `.hsy` مشفّر، والأدمن يستورد. دمج بدون تكرار: بالـ UUID، والأحدث (`updatedAt`) يكسب، والشهيد بنفس رقم الهوية بيندمج. رمز الموظف (`enteredBy`) على كل ملف أسرة/استفادة/زيارة | `modules/sync` | `features/sync/SyncPage.tsx` |
+| التشفير المشترك (`.hsd` نسخ احتياطي `HSD1`، و`.hsy` نقل `HSY1`): AES-256-GCM + gzip. **لا تغيّر الصيغة** (في اختبار توافق) | `common/utils/sealed-file.ts` | |
 | لغتين + وضع فاتح/داكن | | `app/i18n`, `Providers.tsx` |
 
 ---
@@ -169,7 +182,10 @@ Start-Process D:\projects\hasad\desktop\release\win-unpacked\Hasad.exe
 5. **قاعدة البيانات لازم UTF8** (`initdbFlags: --encoding=UTF8 --locale=C`)، وإلا الويندوز يعمل WIN1252 ويفشل الحفظ العربي.
 6. ترحيلات Prisma تنطبق بالدسكتوب داخل `BEGIN/COMMIT`. `ALTER TYPE ... ADD VALUE` شغال، بس ما تستخدم القيمة الجديدة بنفس الترحيل.
 7. PowerShell: تجنب `R` كاسم دالة (هو alias لـ `Invoke-History`)، وانتبه لـ `$` و backticks داخل template literals لما تعدل ملفات بـ `.Replace()`. الأفضل تستخدم أدوات التعديل المباشرة أو سكربت node.
-8. ذاكرة الجهاز محدودة (≈8GB): استخدم `--singleThreaded` مع `tsc -b` و `NODE_OPTIONS=--max-old-space-size=900`.
+8. ذاكرة الجهاز محدودة (≈8GB): استخدم `--singleThreaded` مع `tsc -b` و `NODE_OPTIONS=--max-old-space-size=900`. إذا Android Studio / Gradle شغال، البناء بيقع (سكّره أول).
+9. بناء الواجهة للدسكتوب: `HASAD_DESKTOP_BUILD=1` بيشيل الـ PWA (ما إله داعي بدون نت، وبياخد ذاكرة). و`npmRebuild: false` بـ `desktop/package.json` لأن الإضافات الأصلية جاهزة.
+10. **`.gitignore` القديم كان فيه `backups/`** فكان قسم النسخ الاحتياطي كله (`modules/backups` و `features/backups`) مش مرفوع على GitHub. انصلح، وصار `/backups/` و`*.hsd` و`*.hsy` بس (ملفات بيانات).
+11. تحذير `pg` (client.query وهو مشغول) جاي من داخل Prisma adapter-pg، مش من كودنا.
 
 ---
 

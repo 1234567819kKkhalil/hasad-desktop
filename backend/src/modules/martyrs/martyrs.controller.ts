@@ -87,7 +87,7 @@ export class MartyrsController {
   @Post(':id/documents')
   @RequirePermission('martyrs', 'update')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', { storage, limits: { fileSize: process.env.VERCEL ? 4_400_000 : 15 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { storage, limits: { fileSize: 15 * 1024 * 1024 } }))
   upload(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File,

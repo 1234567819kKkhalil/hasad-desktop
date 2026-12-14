@@ -4,7 +4,11 @@ release/
 .env
 *.exe
 HasadData/
-backups/
+/backend/backups/
+/desktop/backups/
 pgsql*/
 postgres-password.txt
 .git-old/
+/backups/
+*.hsd
+*.hsy
