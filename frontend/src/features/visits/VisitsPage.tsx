@@ -240,7 +240,7 @@ export default function VisitsPage() {
                   rowKey="id"
                   loading={list.isFetching}
                   dataSource={list.data?.items}
-                  scroll={{ x: 1100 }}
+                  scroll={{ x: 'max-content' }}
                   pagination={{ current: list.data?.page, pageSize: list.data?.pageSize, total: list.data?.total, showSizeChanger: true, showTotal: (n) => `${t('common.total')}: ${n}`, onChange: (p, ps) => setF({ ...f, page: p, pageSize: ps }) }}
                   columns={[
                     { title: t('visits.date'), width: 130, render: (_, v) => <Space orientation="vertical" size={0}><b className="h-num">{fmtDate(v.visitDate)}</b>{v.visitTime && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{v.visitTime}</Typography.Text>}</Space> },

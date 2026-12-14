@@ -1,11 +1,11 @@
 export type Section =
-  | 'martyrs' | 'orphans' | 'widows' | 'benefits' | 'visits' | 'stats' | 'lookups' | 'alerts' | 'users' | 'audit' | 'backups'
+  | 'martyrs' | 'orphans' | 'widows' | 'benefits' | 'visits' | 'sync' | 'stats' | 'lookups' | 'alerts' | 'users' | 'audit' | 'backups'
 /** excel = تصدير Excel، pdf = تصدير PDF و Word. export = أي نوع تصدير */
 export type GrantableAction = 'view' | 'create' | 'update' | 'delete' | 'excel' | 'pdf'
 export type Action = GrantableAction | 'export'
 export type PermissionMap = Partial<Record<Section, GrantableAction[]>>
 
-export const SECTIONS: Section[] = ['martyrs', 'orphans', 'widows', 'benefits', 'visits', 'stats', 'lookups', 'alerts', 'users', 'audit', 'backups']
+export const SECTIONS: Section[] = ['martyrs', 'orphans', 'widows', 'benefits', 'visits', 'sync', 'stats', 'lookups', 'alerts', 'users', 'audit', 'backups']
 export const ACTIONS: GrantableAction[] = ['view', 'create', 'update', 'delete', 'excel', 'pdf']
 
 export interface AuthUser {
@@ -111,6 +111,7 @@ export interface Martyr {
   rank: string | null
   housingType: HousingType | null
   housingOwnership: HousingOwnership | null
+  enteredBy?: string | null
   guardianName: string | null
   guardianRelation: string | null
   guardianNationalId: string | null

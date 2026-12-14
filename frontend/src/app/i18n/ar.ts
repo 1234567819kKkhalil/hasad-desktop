@@ -18,7 +18,7 @@ const ar = {
   },
   nav: {
     dashboard: 'الإحصائيات', martyrs: 'الشهداء', addMartyr: 'إضافة شهيد', orphans: 'الأيتام', widows: 'الأرامل',
-    benefits: 'الاستفادات', visits: 'جدول الزيارات', alerts: 'التنبيهات', lookups: 'الإعدادات العامة', users: 'الموظفون والصلاحيات',
+    benefits: 'الاستفادات', visits: 'جدول الزيارات', sync: 'نقل البيانات (فلاشة)', alerts: 'التنبيهات', lookups: 'الإعدادات العامة', users: 'الموظفون والصلاحيات',
     audit: 'سجل التدقيق', archive: 'الأرشيف', backups: 'النسخ الاحتياطي', profile: 'حسابي', logout: 'تسجيل الخروج',
     groupMain: 'الرئيسية', groupFamilies: 'الأسر', groupAid: 'المساعدات', groupAdmin: 'الإدارة',
   },
@@ -56,7 +56,7 @@ const ar = {
       EXPORT: 'تصدير', BACKUP: 'نسخ احتياطي', RESTORE_BACKUP: 'استرجاع نسخة', CONFLICT: 'تعارض مزامنة',
     },
     entity: {
-      visit: 'زيارة', martyr: 'شهيد', widow: 'أرملة', orphan: 'يتيم', benefit: 'استفادة', document: 'مستند', user: 'مستخدم',
+      visit: 'زيارة', sync: 'نقل بيانات', martyr: 'شهيد', widow: 'أرملة', orphan: 'يتيم', benefit: 'استفادة', document: 'مستند', user: 'مستخدم',
       donor: 'جهة مانحة', benefitType: 'نوع استفادة', auth: 'الدخول', backup: 'نسخة احتياطية',
     },
   },
@@ -78,7 +78,7 @@ const ar = {
     personStatus: 'الحالة', incomeSource: 'مصدر الدخل', employer: 'الجهة التي يعمل لديها', rank: 'الرتبة', housing: 'السكن',
     housingType: 'نوع السكن', housingOwnership: 'ملكية السكن', workHousing: 'العمل والسكن', photo: 'صورة الشهيد', changePhoto: 'تغيير الصورة',
     addPhoto: 'إضافة صورة', biographyHint: 'ملف PDF أو Word',
-    hasGuardian: 'له وكيل', hasWallet: 'له محفظة/حساب', hasPhoto: 'له صورة', hasWives: 'له زوجات',
+    enteredBy: 'أدخله', hasGuardian: 'له وكيل', hasWallet: 'له محفظة/حساب', hasPhoto: 'له صورة', hasWives: 'له زوجات',
     deleteConfirm: 'حذف ملف الشهيد؟ سيُنقل للأرشيف مع كل بياناته.', personal: 'البيانات الشخصية', saveFirst: 'سيتم حفظ الملف أولاً ثم رفع الأوراق',
   },
   documents: {
@@ -112,6 +112,20 @@ const ar = {
     noRecipient: 'اختر الشهيد أولاً', batchItems: 'عدد الأسر', editTitle: 'تعديل استفادة',
     kind: 'نقدي / عيني', kindCash: 'نقدية', kindInKind: 'عينية', minAmount: 'من مبلغ', maxAmount: 'إلى مبلغ',
   },
+  sync2: {
+    title: 'نقل البيانات بالفلاشة', subtitle: 'تصدير بيانات الموظف واستيرادها على جهاز الأدمن، بدون إنترنت',
+    howTitle: 'كيف بتشتغل؟',
+    how: '1) الموظف بيكبس "تصدير" وبيحفظ الملف على فلاشة. 2) بيسلّم الفلاشة للأدمن. 3) الأدمن بيفتح هاي الصفحة وبيسحب الملف لخانة الاستيراد. البيانات بتنضاف بدون تكرار، والسجلات المعدّلة بتتحدّث للأحدث، وبيضل مسجّل رمز الموظف اللي أدخلها.',
+    exportTitle: 'تصدير بياناتي', exportHint: 'جهّز ملف فيه البيانات اللي أدخلتها أو عدّلتها (مع الصور والأوراق)، وانقله على فلاشة.',
+    modeChanges: 'الجديد والمعدّل فقط', modeAll: 'كل البيانات', since: 'من', firstTime: 'أول مرة: كل البيانات',
+    exportBtn: 'تصدير ملف للفلاشة', exportNote: 'الملف مشفّر وفيه رمزك ({{code}}). ما بينفتح إلا ببرنامج حصاد.', exported: 'تم تجهيز الملف، احفظه على الفلاشة',
+    importTitle: 'استيراد من موظف', importHint: 'اختار ملف ‎.hsy‎ اللي جابه الموظف على الفلاشة.',
+    drop: 'اسحب ملف الموظف هون أو اكبس لتختاره', dropHint: 'ملف ‎.hsy‎ من برنامج حصاد', adminOnly: 'الاستيراد للأدمن فقط',
+    importFailed: 'ما قدرنا نستورد الملف', resultTitle: 'نتيجة الاستيراد', employee: 'الموظف', packedAt: 'وقت التصدير', content: 'المحتوى',
+    added: 'انضاف', updated: 'تحدّث', skipped: 'موجود (بدون تغيير)', mergedTitle: 'أسر كانت مسجّلة عندك بنفس رقم الهوية، فاندمجت مع ملفك بدل ما تتكرر',
+    history: 'سجل النقل', operation: 'العملية', export: 'تصدير', import: 'استيراد', records: 'السجلات',
+    tables: { martyrs: 'الأسر', wives: 'الزوجات', children: 'الأبناء', documents: 'الأوراق والصور', benefits: 'الاستفادات', visits: 'الزيارات', donors: 'الجهات المانحة', benefitTypes: 'أنواع الاستفادات' },
+  },
   visits: {
     title: 'جدول زيارات أهالي الشهداء', subtitle: 'تنظيم الزيارات ومتابعة نتائجها', add: 'إضافة زيارة', edit: 'تعديل زيارة', one: 'زيارة',
     family: 'الأسرة (الشهيد)', date: 'تاريخ الزيارة', time: 'الوقت', purpose: 'سبب الزيارة', purposeHint: 'مثلاً: تفقد أحوال الأسرة، توزيع مساعدة…',
@@ -138,7 +152,7 @@ const ar = {
     lastLogin: 'آخر دخول', admin: 'مدير', employee: 'موظف', active: 'مفعّل', inactive: 'موقوف',
     templates: { dataEntry: 'مدخل بيانات', viewer: 'مشاهد فقط', benefitsOfficer: 'مسؤول استفادات', supervisor: 'مشرف' },
     sections: {
-      martyrs: 'الشهداء', orphans: 'الأيتام', widows: 'الأرامل', benefits: 'الاستفادات', visits: 'الزيارات', stats: 'الإحصائيات',
+      martyrs: 'الشهداء', orphans: 'الأيتام', widows: 'الأرامل', benefits: 'الاستفادات', visits: 'الزيارات', sync: 'نقل البيانات', stats: 'الإحصائيات',
       lookups: 'الإعدادات العامة', alerts: 'التنبيهات', users: 'الموظفون', audit: 'سجل التدقيق', backups: 'النسخ الاحتياطي',
     },
     actions: { view: 'عرض', create: 'إضافة', update: 'تعديل', delete: 'حذف', excel: 'Excel', pdf: 'PDF / Word', export: 'تصدير' },
@@ -157,6 +171,14 @@ const ar = {
     failed: 'فشل', ok: 'ناجحة', created: 'تم إنشاء النسخة', restored: 'تم الاسترجاع بنجاح، سيتم إعادة تحميل النظام',
   },
   dashboard: {
+    countsTitle: 'أرقام لكل قسم',
+    countGroups: { martyrs: 'الشهداء والأسر', orphans: 'الأيتام', widows: 'الزوجات', visits: 'الزيارات', general: 'عام' },
+    counts: {
+      statusMartyr: 'شهداء', statusPrisoner: 'أسرى', statusMissing: 'مفقودين', needy: 'أسر محتاجة', tents: 'يسكنون خيام', rented: 'سكن إيجار',
+      unemployed: 'عاطلين', noPhoto: 'بدون صورة', orphans: 'كل الأيتام', boys: 'ذكور', girls: 'إناث', adults: 'بلغوا 18', noBirthCert: 'بدون شهادة ميلاد',
+      widows: 'أرامل', remarried: 'تزوجن', wivesDeceased: 'متوفيات', visitsToday: 'زيارات اليوم', visitsUpcoming: 'قادمة', visitsOverdue: 'متأخرة',
+      visitsDone: 'تمت', staff: 'الموظفين', donors: 'الجهات المانحة',
+    },
     title: 'لوحة الإحصائيات', greeting: 'مرحباً، {{name}}', subtitle: 'نظرة شاملة على ملفات الأسر والاستفادات',
     martyrs: 'الشهداء', widows: 'الأرامل', orphans: 'الأيتام', benefits: 'الاستفادات', inPeriod: 'خلال الفترة',
     newMartyrs: 'شهداء أُضيفوا', familiesServed: 'أسر استفادت', cash: 'المساعدات النقدية',

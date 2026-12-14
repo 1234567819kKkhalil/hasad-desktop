@@ -47,7 +47,7 @@ export class StatsService {
   async dashboard(period: Period, from?: string, to?: string, staleDays = 90) {
     const r = this.range(period, from, to);
     const unit = this.unit(r);
-    const [totals, cash, martyrsTrend, benefitsTrend, byType, byDonor, byClassification, orphansByAge, stale] =
+    const [totals, cash, martyrsTrend, benefitsTrend, byType, byDonor, byClassification, orphansByAge, stale, counts] =
       await Promise.all([
         this.repo.totals(r),
         this.repo.cashByCurrency(r),
@@ -58,10 +58,12 @@ export class StatsService {
         this.repo.byClassification(),
         this.repo.orphansByAge(),
         this.repo.familiesWithoutBenefit(staleDays),
+        this.repo.counts(),
       ]);
     return {
       range: { from: r.from ?? null, to: r.to ?? null, unit },
       totals,
+      counts,
       cash,
       martyrsTrend,
       benefitsTrend,

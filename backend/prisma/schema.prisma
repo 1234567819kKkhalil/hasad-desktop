@@ -130,6 +130,8 @@ model Martyr {
   bankAccount        String?
   jawwalPay          String?
   createdById        String?        @db.Uuid
+  // رمز الموظف اللي أدخل الملف (بيضل حتى بعد نقله لجهاز الأدمن)
+  enteredBy          String?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   deletedAt          DateTime?
@@ -265,6 +267,7 @@ model Benefit {
   notes         String?
   batchId       String?       @db.Uuid
   createdById   String?       @db.Uuid
+  enteredBy     String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   deletedAt     DateTime?
@@ -339,6 +342,7 @@ model Visit {
   outcome     String? // نتيجة الزيارة
   notes       String?
   createdById String?     @db.Uuid
+  enteredBy   String?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   deletedAt   DateTime?
@@ -349,4 +353,30 @@ model Visit {
   @@index([visitDate])
   @@index([deletedAt])
   @@map("visits")
+}
+
+
+enum SyncDirection {
+  EXPORT
+  IMPORT
+}
+
+/// سجل نقل البيانات بالفلاشة بين أجهزة الموظفين وجهاز الأدمن
+model SyncLog {
+  id        String        @id @default(uuid()) @db.Uuid
+  direction SyncDirection
+  /// التصدير: من أي تاريخ (null = كل البيانات)
+  sinceAt   DateTime?
+  /// وقت تجهيز الحزمة (التصدير الجاي بيبدأ منه)
+  packedAt  DateTime
+  fileName  String
+  /// رمز الموظف صاحب الحزمة
+  userCode  String?
+  userName  String?
+  sourceId  String? // رقم جهاز المصدر
+  summary   Json      @default("{}")
+  createdAt DateTime      @default(now())
+
+  @@index([direction, createdAt])
+  @@map("sync_logs")
 }

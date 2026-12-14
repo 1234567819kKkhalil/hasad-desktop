@@ -35,6 +35,41 @@ export class StatsRepository {
     return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, n(v)]));
   }
 
+  /** رقم لكل شيء: الحالات، الأرامل، الأيتام، الأوراق، الزيارات، الموظفين */
+  async counts() {
+    const [row] = await this.prisma.$queryRaw<Record<string, bigint>[]>`
+      WITH m AS (SELECT * FROM martyrs WHERE "deletedAt" IS NULL),
+           w AS (SELECT w.* FROM wives w JOIN m ON m.id = w."martyrId" WHERE w."deletedAt" IS NULL),
+           c AS (SELECT c.* FROM children c JOIN m ON m.id = c."martyrId" WHERE c."deletedAt" IS NULL),
+           v AS (SELECT v.* FROM visits v JOIN m ON m.id = v."martyrId" WHERE v."deletedAt" IS NULL),
+           d AS (SELECT * FROM documents WHERE "deletedAt" IS NULL)
+      SELECT
+        (SELECT count(*) FROM m WHERE "personStatus" = 'MARTYR') AS "statusMartyr",
+        (SELECT count(*) FROM m WHERE "personStatus" = 'PRISONER') AS "statusPrisoner",
+        (SELECT count(*) FROM m WHERE "personStatus" = 'MISSING') AS "statusMissing",
+        (SELECT count(*) FROM m WHERE classification = 'NEEDY') AS "needy",
+        (SELECT count(*) FROM m WHERE "housingType" = 'TENT') AS "tents",
+        (SELECT count(*) FROM m WHERE "housingOwnership" = 'RENTED') AS "rented",
+        (SELECT count(*) FROM m WHERE "incomeSource" = 'UNEMPLOYED') AS "unemployed",
+        (SELECT count(*) FROM m WHERE NOT EXISTS (SELECT 1 FROM d WHERE d."martyrId" = m.id AND d.kind = 'PHOTO')) AS "noPhoto",
+        (SELECT count(*) FROM w WHERE status = 'WIDOW') AS "widows",
+        (SELECT count(*) FROM w WHERE status = 'REMARRIED') AS "remarried",
+        (SELECT count(*) FROM w WHERE status = 'DECEASED') AS "wivesDeceased",
+        (SELECT count(*) FROM c) AS "orphans",
+        (SELECT count(*) FROM c WHERE gender = 'MALE') AS "boys",
+        (SELECT count(*) FROM c WHERE gender = 'FEMALE') AS "girls",
+        (SELECT count(*) FROM c WHERE "birthDate" <= (current_date - interval '18 years')) AS "adults",
+        (SELECT count(*) FROM c WHERE NOT EXISTS (SELECT 1 FROM d WHERE d."ownerId" = c.id AND d.kind = 'BIRTH_CERT')) AS "noBirthCert",
+        (SELECT count(*) FROM v WHERE "visitDate" = current_date AND status = 'PLANNED') AS "visitsToday",
+        (SELECT count(*) FROM v WHERE "visitDate" > current_date AND status = 'PLANNED') AS "visitsUpcoming",
+        (SELECT count(*) FROM v WHERE "visitDate" < current_date AND status = 'PLANNED') AS "visitsOverdue",
+        (SELECT count(*) FROM v WHERE status = 'DONE') AS "visitsDone",
+        (SELECT count(*) FROM users WHERE "deletedAt" IS NULL AND "isActive") AS "staff",
+        (SELECT count(*) FROM donors WHERE "deletedAt" IS NULL) AS "donors"
+    `;
+    return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, n(v)]));
+  }
+
   async cashByCurrency(r: Range) {
     const rows = await this.prisma.$queryRaw<{ currency: string; total: unknown }[]>`
       SELECT coalesce(b.currency, 'ILS') AS currency, sum(b.amount) AS total

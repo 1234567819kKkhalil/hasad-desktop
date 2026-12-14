@@ -20,6 +20,7 @@ import { StatsModule } from './modules/stats/stats.module.js';
 import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { BackupsModule } from './modules/backups/backups.module.js';
 import { VisitsModule } from './modules/visits/visits.module.js';
+import { SyncModule } from './modules/sync/sync.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { VisitsModule } from './modules/visits/visits.module.js';
     AlertsModule,
     BackupsModule,
     VisitsModule,
+    SyncModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -5,7 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     react(),
-    VitePWA({
+    // نسخة الدسكتوب ما بتحتاج PWA (كل شي على الجهاز)، وبناؤه بياخد ذاكرة كثير
+    ...(process.env.HASAD_DESKTOP_BUILD ? [] : [VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
@@ -37,7 +38,7 @@ export default defineConfig({
         ],
       },
       devOptions: { enabled: false },
-    }),
+    })]),
   ],
   server: {
     port: 5173,

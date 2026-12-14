@@ -212,7 +212,7 @@ export default function OrphansPage() {
                 rowKey="id"
                 loading={all.isFetching}
                 dataSource={all.data?.items}
-                scroll={{ x: 900 }}
+                scroll={{ x: 'max-content' }}
                 pagination={{ current: all.data?.page, pageSize: all.data?.pageSize, total: all.data?.total, showTotal: (n) => `${t('common.total')}: ${n}`, onChange: (p, ps) => setOq({ ...oq, page: p, pageSize: ps }) }}
                 columns={[
                   { title: t('common.name'), dataIndex: 'fullName', render: (v, o) => <Space>{o.gender === 'MALE' ? <ManOutlined style={{ color: '#3f7f95' }} /> : <WomanOutlined style={{ color: '#c26d4f' }} />}<b>{v}</b></Space> },

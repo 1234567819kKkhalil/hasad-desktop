@@ -18,7 +18,12 @@ import { chartColors, palette } from '../../app/theme'
 import { fmtDate, fmtNumber } from '../../core/utils/format'
 import type { Classification } from '../../core/types'
 
+type ChartKey = 'martyrsTrend' | 'benefitsTrend' | 'byClassification' | 'byType' | 'orphansByAge' | 'byDonor'
+/** رسمة وحدة، والمستخدم بيختار موضوعها */
+const CHARTS: ChartKey[] = ['martyrsTrend', 'benefitsTrend', 'byClassification', 'byType', 'orphansByAge', 'byDonor']
+
 interface Stats {
+  counts?: Record<string, number>
   range: { from: string | null; to: string | null; unit: 'day' | 'week' | 'month' }
   totals: Record<'martyrs' | 'martyrsInRange' | 'widows' | 'orphans' | 'benefits' | 'benefitsInRange' | 'familiesServed', number>
   cash: { currency: string; total: number }[]
@@ -33,20 +38,13 @@ interface Stats {
 
 type Period = 'today' | 'week' | 'month' | 'year' | 'all' | 'custom'
 
-function ChartCard({ title, children, height = 280 }: { title: React.ReactNode; children: React.ReactNode; height?: number }) {
-  return (
-    <Card className="h-card" variant="borderless" title={<span className="h-section-title">{title}</span>}>
-      <div style={{ height }} dir="ltr">{children}</div>
-    </Card>
-  )
-}
-
 export default function DashboardPage() {
   const { t } = useTranslation()
   const { user, can } = useAuth()
   const { lang, mode } = usePrefs()
   const nav = useNavigate()
   const [period, setPeriod] = useState<Period>('month')
+  const [chart, setChart] = useState<ChartKey>('martyrsTrend')
   const [custom, setCustom] = useState<[Dayjs | null, Dayjs | null] | null>(null)
 
   const params = period === 'custom'
@@ -143,93 +141,80 @@ export default function DashboardPage() {
           )}
 
           <Row gutter={[18, 18]} style={{ marginTop: 18 }}>
-            <Col xs={24} xl={14}>
-              <ChartCard title={t('dashboard.martyrsTrend')}>
-                <ResponsiveContainer>
-                  <AreaChart data={data.martyrsTrend}>
-                    <defs>
-                      <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1d6b67" stopOpacity={0.45} />
-                        <stop offset="100%" stopColor="#1d6b67" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
-                    <XAxis dataKey="bucket" tickFormatter={tickFmt} stroke={axis} fontSize={12} />
-                    <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
-                    <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => fmtDate(String(v))} formatter={(v) => [v, t('dashboard.newMartyrs')]} />
-                    <Area type="monotone" dataKey="count" stroke="#1d6b67" strokeWidth={2.5} fill="url(#gm)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            </Col>
-            <Col xs={24} xl={10}>
-              <ChartCard title={t('dashboard.byClassification')}>
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie data={classData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={3} stroke="none">
-                      {classData.map((c) => <Cell key={c.key} fill={classColors[c.key]} />)}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconType="circle" />
-                  </PieChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            </Col>
-
-            <Col xs={24} xl={14}>
-              <ChartCard title={t('dashboard.benefitsTrend')}>
-                <ResponsiveContainer>
-                  <BarChart data={data.benefitsTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
-                    <XAxis dataKey="bucket" tickFormatter={tickFmt} stroke={axis} fontSize={12} />
-                    <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
-                    <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => fmtDate(String(v))} formatter={(v) => [v, t('dashboard.benefits')]} />
-                    <Bar dataKey="count" fill={palette.gold} radius={[8, 8, 0, 0]} maxBarSize={36} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            </Col>
-            <Col xs={24} xl={10}>
-              <ChartCard title={t('dashboard.byType')}>
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie data={data.byType} dataKey="count" nameKey="name" outerRadius="85%" stroke="none" label={({ value }) => value}>
-                      {data.byType.map((_, i) => <Cell key={i} fill={chartColors[i % chartColors.length]} />)}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconType="circle" />
-                  </PieChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            </Col>
-
-            <Col xs={24} xl={12}>
-              <ChartCard title={t('dashboard.orphansByAge')}>
-                <ResponsiveContainer>
-                  <BarChart data={ageData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
-                    <XAxis dataKey="bucket" stroke={axis} fontSize={12} />
-                    <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconType="circle" />
-                    <Bar dataKey="male" name={t('common.male')} stackId="a" fill="#3f7f95" radius={[0, 0, 0, 0]} maxBarSize={44} />
-                    <Bar dataKey="female" name={t('common.female')} stackId="a" fill="#c26d4f" radius={[8, 8, 0, 0]} maxBarSize={44} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            </Col>
-            <Col xs={24} xl={12}>
-              <ChartCard title={t('dashboard.byDonor')}>
-                <ResponsiveContainer>
-                  <BarChart data={data.byDonor.map((d) => ({ ...d, name: d.name ?? t('dashboard.noDonor') }))} layout="vertical" margin={{ left: 12 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={grid} horizontal={false} />
-                    <XAxis type="number" allowDecimals={false} stroke={axis} fontSize={12} />
-                    <YAxis type="category" dataKey="name" stroke={axis} fontSize={12} width={120} />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="count" name={t('dashboard.benefits')} fill="#1d6b67" radius={[0, 8, 8, 0]} maxBarSize={22} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
+            <Col xs={24}>
+              <Card
+                className="h-card"
+                variant="borderless"
+                title={
+                  <Segmented
+                    value={chart}
+                    onChange={(v) => setChart(v as ChartKey)}
+                    options={CHARTS.map((c) => ({ value: c, label: t(`dashboard.${c}`) }))}
+                  />
+                }
+              >
+                <div style={{ height: 340 }} dir="ltr">
+                  <ResponsiveContainer>
+                    {chart === 'martyrsTrend' ? (
+                      <AreaChart data={data.martyrsTrend}>
+                        <defs>
+                          <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#1d6b67" stopOpacity={0.45} />
+                            <stop offset="100%" stopColor="#1d6b67" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
+                        <XAxis dataKey="bucket" tickFormatter={tickFmt} stroke={axis} fontSize={12} />
+                        <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
+                        <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => fmtDate(String(v))} formatter={(v) => [v, t('dashboard.newMartyrs')]} />
+                        <Area type="monotone" dataKey="count" stroke="#1d6b67" strokeWidth={2.5} fill="url(#gm)" />
+                      </AreaChart>
+                    ) : chart === 'benefitsTrend' ? (
+                      <BarChart data={data.benefitsTrend}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
+                        <XAxis dataKey="bucket" tickFormatter={tickFmt} stroke={axis} fontSize={12} />
+                        <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
+                        <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => fmtDate(String(v))} formatter={(v) => [v, t('dashboard.benefits')]} />
+                        <Bar dataKey="count" fill={palette.gold} radius={[8, 8, 0, 0]} maxBarSize={36} />
+                      </BarChart>
+                    ) : chart === 'byClassification' ? (
+                      <PieChart>
+                        <Pie data={classData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={3} stroke="none" label={({ value }) => value}>
+                          {classData.map((c) => <Cell key={c.key} fill={classColors[c.key]} />)}
+                        </Pie>
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Legend iconType="circle" />
+                      </PieChart>
+                    ) : chart === 'byType' ? (
+                      <PieChart>
+                        <Pie data={data.byType} dataKey="count" nameKey="name" outerRadius="85%" stroke="none" label={({ value }) => value}>
+                          {data.byType.map((_, i) => <Cell key={i} fill={chartColors[i % chartColors.length]} />)}
+                        </Pie>
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Legend iconType="circle" />
+                      </PieChart>
+                    ) : chart === 'orphansByAge' ? (
+                      <BarChart data={ageData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
+                        <XAxis dataKey="bucket" stroke={axis} fontSize={12} />
+                        <YAxis allowDecimals={false} stroke={axis} fontSize={12} width={36} />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Legend iconType="circle" />
+                        <Bar dataKey="male" name={t('common.male')} stackId="a" fill="#3f7f95" maxBarSize={44} />
+                        <Bar dataKey="female" name={t('common.female')} stackId="a" fill="#c26d4f" radius={[8, 8, 0, 0]} maxBarSize={44} />
+                      </BarChart>
+                    ) : (
+                      <BarChart data={data.byDonor.map((d) => ({ ...d, name: d.name ?? t('dashboard.noDonor') }))} layout="vertical" margin={{ left: 12 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={grid} horizontal={false} />
+                        <XAxis type="number" allowDecimals={false} stroke={axis} fontSize={12} />
+                        <YAxis type="category" dataKey="name" stroke={axis} fontSize={12} width={140} />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Bar dataKey="count" name={t('dashboard.benefits')} fill="#1d6b67" radius={[0, 8, 8, 0]} maxBarSize={22} />
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+              </Card>
             </Col>
 
             <Col xs={24}>

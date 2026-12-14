@@ -151,3 +151,8 @@ body {
   .h-sider, .h-header, .no-print { display: none !important; }
   .h-print-only { display: block; }
 }
+
+/* الجداول: العناوين بسطر واحد، والجدول بيتمرّر أفقياً بدل ما تنضغط الأعمدة */
+.ant-table-thead > tr > th { white-space: nowrap; }
+.ant-table-tbody > tr > td { min-width: 72px; }
+

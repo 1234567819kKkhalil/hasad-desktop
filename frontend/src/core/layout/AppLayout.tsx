@@ -4,7 +4,7 @@ import { Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Segmented,
 import {
   AlertOutlined, AppstoreOutlined, AuditOutlined, BellOutlined, CloudServerOutlined, DashboardOutlined,
   GiftOutlined, InboxOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined,
-  SettingOutlined, SunOutlined, TeamOutlined, UserAddOutlined, UserOutlined, UsergroupAddOutlined, IdcardOutlined, WomanOutlined, CalendarOutlined,
+  SettingOutlined, SunOutlined, TeamOutlined, UserAddOutlined, UserOutlined, UsergroupAddOutlined, IdcardOutlined, WomanOutlined, CalendarOutlined, SwapOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +61,7 @@ export function AppLayout() {
         it('/users', <UsergroupAddOutlined />, t('nav.users'), 'users'),
         it('/audit', <AuditOutlined />, t('nav.audit'), 'audit'),
         it('/archive', <InboxOutlined />, t('nav.archive'), 'martyrs', 'view'),
+        it('/sync', <SwapOutlined />, t('nav.sync'), 'sync'),
         it('/backups', <CloudServerOutlined />, t('nav.backups'), 'backups'),
       ]),
     ].filter(Boolean) as NonNullable<ReturnType<typeof group>>[]
@@ -69,7 +70,7 @@ export function AppLayout() {
   const selected = useMemo(() => {
     const p = loc.pathname
     if (p === '/martyrs/new') return '/martyrs/new'
-    const keys = ['/alerts', '/martyrs', '/orphans', '/widows', '/benefits', '/visits', '/lookups', '/users', '/audit', '/archive', '/backups']
+    const keys = ['/alerts', '/martyrs', '/orphans', '/widows', '/benefits', '/visits', '/lookups', '/users', '/audit', '/archive', '/sync', '/backups']
     return keys.find((k) => p.startsWith(k)) ?? '/'
   }, [loc.pathname])
 

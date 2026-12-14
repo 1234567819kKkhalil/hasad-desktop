@@ -233,7 +233,7 @@ export class MartyrsService {
     if (await this.repo.findByNationalId(dto.nationalId.trim()))
       throw new ConflictException('errors.duplicateNationalId');
     const { wives, children } = this.prepareMembers(dto);
-    const data = { ...this.martyrData(dto), createdById: meta.user.id, ...(dto.id ? { id: dto.id } : {}) };
+    const data = { ...this.martyrData(dto), createdById: meta.user.id, enteredBy: meta.user.code ?? null, ...(dto.id ? { id: dto.id } : {}) };
     const family = await this.repo.createFamily(data, wives, children);
     await this.audit.log(meta, 'CREATE', 'martyr', family.id, null, family, family.fullName);
     return family;

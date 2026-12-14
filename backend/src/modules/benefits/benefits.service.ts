@@ -121,6 +121,7 @@ export class BenefitsService {
       ...(await this.resolveRecipient(dto, meta)),
       ...(await this.commonData(dto)),
       createdById: meta.user.id,
+      enteredBy: meta.user.code ?? null,
     };
     const b = await this.repo.create(data, BenefitsRepository.INCLUDE);
     await this.audit.log(meta, 'CREATE', 'benefit', b.id, null, b, `${b.recipientName}`);
@@ -173,6 +174,7 @@ export class BenefitsService {
         ...common,
         batchId,
         createdById: meta.user.id,
+        enteredBy: meta.user.code ?? null,
       });
     }
     const res = await this.repo.createBatch(rows);

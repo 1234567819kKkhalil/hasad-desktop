@@ -114,6 +114,7 @@ export default function FamilyFilePage() {
           <Col flex="auto">
             <Space size={8} wrap>
               <Tag color="gold" style={{ fontWeight: 700 }}>#{f.fileNumber}</Tag>
+              {f.enteredBy && <Tag color="geekblue">{t('martyrs.enteredBy')}: {f.enteredBy}</Tag>}
               <Tag color={f.personStatus === 'PRISONER' ? 'orange' : f.personStatus === 'MISSING' ? 'purple' : 'red'} style={{ fontWeight: 700 }}>
                 {t(`enums.personStatus.${f.personStatus ?? 'MARTYR'}`)}
               </Tag>

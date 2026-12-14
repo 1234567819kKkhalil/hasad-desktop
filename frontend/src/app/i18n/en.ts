@@ -20,7 +20,7 @@ const en: Dict = {
   },
   nav: {
     dashboard: 'Statistics', martyrs: 'Martyrs', addMartyr: 'Add martyr', orphans: 'Orphans', widows: 'Widows',
-    benefits: 'Benefits', visits: 'Visits schedule', alerts: 'Alerts', lookups: 'General settings', users: 'Staff & permissions',
+    benefits: 'Benefits', visits: 'Visits schedule', sync: 'USB transfer', alerts: 'Alerts', lookups: 'General settings', users: 'Staff & permissions',
     audit: 'Audit log', archive: 'Archive', backups: 'Backups', profile: 'My account', logout: 'Sign out',
     groupMain: 'Main', groupFamilies: 'Families', groupAid: 'Aid', groupAdmin: 'Administration',
   },
@@ -58,7 +58,7 @@ const en: Dict = {
       EXPORT: 'Export', BACKUP: 'Backup', RESTORE_BACKUP: 'Backup restore', CONFLICT: 'Sync conflict',
     },
     entity: {
-      visit: 'Visit', martyr: 'Martyr', widow: 'Widow', orphan: 'Orphan', benefit: 'Benefit', document: 'Document', user: 'User',
+      visit: 'Visit', sync: 'Data transfer', martyr: 'Martyr', widow: 'Widow', orphan: 'Orphan', benefit: 'Benefit', document: 'Document', user: 'User',
       donor: 'Donor', benefitType: 'Benefit type', auth: 'Sign-in', backup: 'Backup',
     },
   },
@@ -80,7 +80,7 @@ const en: Dict = {
     personStatus: 'Status', incomeSource: 'Income source', employer: 'Employer', rank: 'Rank', housing: 'Housing',
     housingType: 'Housing type', housingOwnership: 'Housing ownership', workHousing: 'Work & housing', photo: 'Martyr photo', changePhoto: 'Change photo',
     addPhoto: 'Add photo', biographyHint: 'PDF or Word file',
-    hasGuardian: 'Has guardian', hasWallet: 'Has wallet/account', hasPhoto: 'Has photo', hasWives: 'Has wives',
+    enteredBy: 'Entered by', hasGuardian: 'Has guardian', hasWallet: 'Has wallet/account', hasPhoto: 'Has photo', hasWives: 'Has wives',
     deleteConfirm: 'Delete this martyr file? It will be archived with all its data.', personal: 'Personal details', saveFirst: 'The file is saved first, then documents are uploaded',
   },
   documents: {
@@ -114,6 +114,20 @@ const en: Dict = {
     noRecipient: 'Pick the martyr first', batchItems: 'Families', editTitle: 'Edit benefit',
     kind: 'Cash / in-kind', kindCash: 'Cash', kindInKind: 'In-kind', minAmount: 'Min amount', maxAmount: 'Max amount',
   },
+  sync2: {
+    title: 'USB data transfer', subtitle: "Export an employee's data and import it on the admin's computer, offline",
+    howTitle: 'How it works',
+    how: '1) The employee clicks "Export" and saves the file to a USB stick. 2) They hand it to the admin. 3) The admin opens this page and drops the file in the import box. Records are added without duplicates, edited records update to the newest version, and the employee code is kept.',
+    exportTitle: 'Export my data', exportHint: 'Prepare a file with the data you added or edited (including photos and documents) and copy it to a USB stick.',
+    modeChanges: 'New and edited only', modeAll: 'All data', since: 'since', firstTime: 'first time: all data',
+    exportBtn: 'Export file for USB', exportNote: 'The file is encrypted and carries your code ({{code}}). Only Hasad can open it.', exported: 'File ready, save it to the USB stick',
+    importTitle: 'Import from an employee', importHint: 'Choose the .hsy file the employee brought on the USB stick.',
+    drop: "Drop the employee's file here or click to choose", dropHint: '.hsy file from Hasad', adminOnly: 'Import is for the admin only',
+    importFailed: 'Could not import the file', resultTitle: 'Import result', employee: 'Employee', packedAt: 'Exported at', content: 'Content',
+    added: 'Added', updated: 'Updated', skipped: 'Already there', mergedTitle: 'Families already registered with the same national ID were merged instead of duplicated',
+    history: 'Transfer history', operation: 'Operation', export: 'Export', import: 'Import', records: 'Records',
+    tables: { martyrs: 'Families', wives: 'Wives', children: 'Children', documents: 'Documents & photos', benefits: 'Benefits', visits: 'Visits', donors: 'Donors', benefitTypes: 'Benefit types' },
+  },
   visits: {
     title: 'Family visits schedule', subtitle: 'Plan visits and follow up on their outcome', add: 'Add visit', edit: 'Edit visit', one: 'Visit',
     family: 'Family (martyr)', date: 'Visit date', time: 'Time', purpose: 'Purpose', purposeHint: 'e.g. check on the family, deliver aid…',
@@ -140,7 +154,7 @@ const en: Dict = {
     lastLogin: 'Last sign-in', admin: 'Admin', employee: 'Employee', active: 'Active', inactive: 'Disabled',
     templates: { dataEntry: 'Data entry', viewer: 'View only', benefitsOfficer: 'Benefits officer', supervisor: 'Supervisor' },
     sections: {
-      martyrs: 'Martyrs', orphans: 'Orphans', widows: 'Widows', benefits: 'Benefits', visits: 'Visits', stats: 'Statistics',
+      martyrs: 'Martyrs', orphans: 'Orphans', widows: 'Widows', benefits: 'Benefits', visits: 'Visits', sync: 'Data transfer', stats: 'Statistics',
       lookups: 'General settings', alerts: 'Alerts', users: 'Staff', audit: 'Audit log', backups: 'Backups',
     },
     actions: { view: 'View', create: 'Add', update: 'Edit', delete: 'Delete', excel: 'Excel', pdf: 'PDF / Word', export: 'Export' },
@@ -159,6 +173,14 @@ const en: Dict = {
     failed: 'Failed', ok: 'Successful', created: 'Backup created', restored: 'Restored successfully; the system will reload',
   },
   dashboard: {
+    countsTitle: 'Numbers by section',
+    countGroups: { martyrs: 'Martyrs & families', orphans: 'Orphans', widows: 'Wives', visits: 'Visits', general: 'General' },
+    counts: {
+      statusMartyr: 'Martyrs', statusPrisoner: 'Prisoners', statusMissing: 'Missing', needy: 'Needy families', tents: 'Living in tents', rented: 'Rented housing',
+      unemployed: 'Unemployed', noPhoto: 'No photo', orphans: 'All orphans', boys: 'Boys', girls: 'Girls', adults: 'Reached 18', noBirthCert: 'No birth certificate',
+      widows: 'Widows', remarried: 'Remarried', wivesDeceased: 'Deceased', visitsToday: "Today's visits", visitsUpcoming: 'Upcoming', visitsOverdue: 'Overdue',
+      visitsDone: 'Done', staff: 'Staff', donors: 'Donors',
+    },
     title: 'Statistics dashboard', greeting: 'Welcome, {{name}}', subtitle: 'An overview of family files and benefits',
     martyrs: 'Martyrs', widows: 'Widows', orphans: 'Orphans', benefits: 'Benefits', inPeriod: 'in period',
     newMartyrs: 'Martyrs added', familiesServed: 'Families served', cash: 'Cash aid',

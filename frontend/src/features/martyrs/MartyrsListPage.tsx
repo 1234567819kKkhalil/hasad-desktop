@@ -128,7 +128,7 @@ export default function MartyrsListPage() {
           rowKey="id"
           loading={isFetching}
           dataSource={data?.items}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 'max-content' }}
           onRow={(r) => ({ onDoubleClick: () => nav(`/martyrs/${r.id}`) })}
           onChange={(p, _f, s) => {
             const sorter = Array.isArray(s) ? s[0] : s

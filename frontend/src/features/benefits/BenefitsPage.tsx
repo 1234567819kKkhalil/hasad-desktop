@@ -162,7 +162,7 @@ export default function BenefitsPage() {
                     rowKey="id"
                     loading={list.isFetching}
                     dataSource={list.data?.items}
-                    scroll={{ x: 1000 }}
+                    scroll={{ x: 'max-content' }}
                     pagination={{ current: list.data?.page, pageSize: list.data?.pageSize, total: list.data?.total, showSizeChanger: true, showTotal: (n) => `${t('common.total')}: ${n}` }}
                     onChange={(p) => setF((prev) => ({ ...prev, page: p.current, pageSize: p.pageSize }))}
                     columns={[

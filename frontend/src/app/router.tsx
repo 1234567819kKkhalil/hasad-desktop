@@ -15,6 +15,7 @@ const OrphansPage = lazyPage(() => import('../features/orphans/OrphansPage'))
 const WidowsPage = lazyPage(() => import('../features/widows/WidowsPage'))
 const BenefitsPage = lazyPage(() => import('../features/benefits/BenefitsPage'))
 const VisitsPage = lazyPage(() => import('../features/visits/VisitsPage'))
+const SyncPage = lazyPage(() => import('../features/sync/SyncPage'))
 const LookupsPage = lazyPage(() => import('../features/lookups/LookupsPage'))
 const AlertsPage = lazyPage(() => import('../features/alerts/AlertsPage'))
 const UsersPage = lazyPage(() => import('../features/users/UsersPage'))
@@ -108,6 +109,7 @@ const router = createBrowserRouter([
       { path: 'widows', element: <Guard section="widows"><WidowsPage /></Guard> },
       { path: 'benefits', element: <Guard section="benefits"><BenefitsPage /></Guard> },
       { path: 'visits', element: <Guard section="visits"><VisitsPage /></Guard> },
+      { path: 'sync', element: <Guard section="sync"><SyncPage /></Guard> },
       { path: 'lookups', element: <Guard section="lookups"><LookupsPage /></Guard> },
       { path: 'alerts', element: <Guard section="alerts"><AlertsPage /></Guard> },
       { path: 'users', element: <Guard section="users"><UsersPage /></Guard> },

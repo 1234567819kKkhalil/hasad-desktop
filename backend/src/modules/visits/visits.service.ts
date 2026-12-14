@@ -97,7 +97,7 @@ export class VisitsService {
       await this.audit.log(meta, 'UPDATE', 'visit', existing.id, existing, after, `زيارة ${fmtDate(after.visitDate)}`);
       return after;
     }
-    const created = await this.repo.create({ ...data, ...(dto.id ? { id: dto.id } : {}), createdById: meta.user?.id ?? null });
+    const created = await this.repo.create({ ...data, ...(dto.id ? { id: dto.id } : {}), createdById: meta.user?.id ?? null, enteredBy: meta.user?.code ?? null });
     await this.audit.log(meta, 'CREATE', 'visit', created.id, null, created, `زيارة ${fmtDate(created.visitDate)}`);
     return created;
   }
