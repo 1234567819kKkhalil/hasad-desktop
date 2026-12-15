@@ -35,7 +35,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Hasad",
-      "artifactName": "Hasad-Setup-${version}.exe"
+      "artifactName": "Hasad-Setup-${version}.exe",
+      "include": "build/installer.nsh"
     },
     "npmRebuild": false
   },
