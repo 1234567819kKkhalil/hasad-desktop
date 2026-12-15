@@ -80,6 +80,13 @@ export class ExportService implements OnModuleDestroy {
     return lang === 'ar' ? `أصدره: ${who} · ${when}` : `Issued by: ${who} · ${when}`;
   }
 
+  /** "رمز الموظف: R100" للموظف اللي عم يصدّر (فاضي إذا ما إله رمز) */
+  employeeTag(lang: Lang): string {
+    const code = currentUser()?.code;
+    if (!code) return '';
+    return lang === 'ar' ? `رمز الموظف: ${code}` : `Employee code: ${code}`;
+  }
+
   private baseName(title: string) {
     return `${title.replace(/[\\/:*?"<>|]/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
   }
@@ -116,7 +123,7 @@ export class ExportService implements OnModuleDestroy {
   /** تقرير منظّم → PDF أو Word */
   async render(format: 'pdf' | 'doc', report: Report, lang: Lang, base = this.baseName(report.title)): Promise<ExportFile> {
     if (format === 'pdf') {
-      return { buffer: await this.htmlToPdf(this.reportHtml(report, lang), !!report.landscape), mime: 'application/pdf', filename: `${base}.pdf` };
+      return { buffer: await this.htmlToPdf(this.reportHtml(report, lang), !!report.landscape, lang), mime: 'application/pdf', filename: `${base}.pdf` };
     }
     return { buffer: await this.reportDocx(report, lang), mime: DOCX_MIME, filename: `${base}.docx` };
   }
@@ -167,6 +174,7 @@ export class ExportService implements OnModuleDestroy {
   .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; }
   .grid div b { color:#0f3d3e; display:block; font-size: 10px; font-weight: 600; }
   .sign { height: 34px; min-width: 90px; }
+  .emp { margin-top: 4px; font-size: 12px; font-weight: 700; color: #0f3d3e; border: 1px solid #b8935a; border-radius: 4px; padding: 2px 8px; text-align: center; }
   .issuer { margin-top: 18px; padding-top: 6px; border-top: 1px solid #d9d3c7; color:#6b7575; font-size: 10px; }
 </style></head><body>${body}<div class="issuer">${esc(this.issuerLine(lang))}</div></body></html>`;
   }
@@ -190,7 +198,7 @@ export class ExportService implements OnModuleDestroy {
         }
       })
       .join('\n');
-    const head = `<div class="brand"><div><h1>${esc(r.title)}</h1>${r.subtitle ? `<div class="muted">${esc(r.subtitle)}</div>` : ''}</div><div class="logo">${lang === 'ar' ? 'حصاد' : 'HASAD'}</div></div>`;
+    const head = `<div class="brand"><div><h1>${esc(r.title)}</h1>${r.subtitle ? `<div class="muted">${esc(r.subtitle)}</div>` : ''}</div><div><div class="logo">${lang === 'ar' ? 'حصاد' : 'HASAD'}</div>${this.employeeTag(lang) ? `<div class="emp">${esc(this.employeeTag(lang))}</div>` : ''}</div></div>`;
     return this.wrapHtml(head + blocks, lang, r.title);
   }
 
@@ -275,12 +283,25 @@ export class ExportService implements OnModuleDestroy {
     return this.browser;
   }
 
-  async htmlToPdf(html: string, landscape = false): Promise<Buffer> {
+  async htmlToPdf(html: string, landscape = false, lang: Lang = 'ar'): Promise<Buffer> {
     const browser = await this.getBrowser();
     const page = await browser.newPage();
     try {
       await page.setContent(html, { waitUntil: 'load' });
-      const pdf = await page.pdf({ format: 'A4', landscape, printBackground: true });
+      // رمز الموظف ورقم الصفحة أسفل كل صفحة
+      const tag = esc(this.employeeTag(lang));
+      const pageWord = lang === 'ar' ? 'صفحة' : 'Page';
+      const footerTemplate = `<div dir="${lang === 'ar' ? 'rtl' : 'ltr'}" style="width:100%;font-family:'Segoe UI',Tahoma,Arial;font-size:9px;color:#444;padding:0 10mm;display:flex;justify-content:space-between;">
+        <span style="font-weight:700">${tag}</span><span>${pageWord} <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
+      const pdf = await page.pdf({
+        format: 'A4',
+        landscape,
+        printBackground: true,
+        displayHeaderFooter: true,
+        headerTemplate: '<span></span>',
+        footerTemplate,
+        margin: { top: '14mm', bottom: '18mm', left: '10mm', right: '10mm' },
+      });
       return Buffer.from(pdf);
     } finally {
       await page.close().catch(() => undefined);
